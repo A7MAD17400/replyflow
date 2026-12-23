@@ -2,13 +2,16 @@
 
 **Comment-to-DM · Story Reply Automation · Smart Follow Check · Visual Flow Builder · `$0/month` on Cloudflare Free**
 
-> ✨ **No coding needed!** Download this folder, hand it to any AI assistant, and your own 24/7 site will be live in **5 minutes** — completely free and 100% private on your own Cloudflare account.
+🌐 **Live Website & Visual Overview:** [a7mad17400.github.io/replyflow](https://a7mad17400.github.io/replyflow/)  
+⬇️ **Direct 1-File Download (Ready for AI Setup):** [Download `replyflow-v1.0.0.zip`](https://github.com/A7MAD17400/replyflow/releases/latest/download/replyflow-v1.0.0.zip)
+
+> ✨ **No coding needed!** Download the single ZIP file above, hand it to any AI assistant, and your own 24/7 site will be live in **5 minutes** — completely free and 100% private on your own Cloudflare account.
 
 ---
 
 ## 🇸🇦 التشغيل في 3 خطوات بسيطة (بالذكاء الاصطناعي — بدون أي برمجة!)
 
-1. **حمّل المشروع:** اضغط على الزر الأخضر فوق **`<> Code`** ثم **`Download ZIP`** وفك الضغط.
+1. **حمّل الملف الواحد:** اضغط هنا للتحميل المباشر ← **[تحميل `replyflow-v1.0.0.zip`](https://github.com/A7MAD17400/replyflow/releases/latest/download/replyflow-v1.0.0.zip)** وفك الضغط.
 2. **افتح المجلد** في أي مساعد ذكاء اصطناعي عندك (**Antigravity** أو **Cursor** أو **Claude Code** أو **Codex**).
 3. **انسخ الجملة دي وابعتها للذكاء الاصطناعي:**
 
@@ -22,7 +25,7 @@
 
 ## 🇬🇧 3-Step Setup with AI (Zero Coding Required!)
 
-1. **Download:** Click the green **`<> Code`** button above → **`Download ZIP`** and extract the folder.
+1. **Download 1 File:** Click **[Download `replyflow-v1.0.0.zip`](https://github.com/A7MAD17400/replyflow/releases/latest/download/replyflow-v1.0.0.zip)** and extract the folder.
 2. **Open the folder** in any AI assistant (**Antigravity**, **Cursor**, **Claude Code**, **Codex**, etc.).
 3. **Copy & send this single prompt:**
 
