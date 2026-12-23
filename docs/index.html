@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ReplyFlow — Free Self-Hosted Instagram & Facebook Auto-DM</title>
-  <meta name="description" content="Free, open-source Instagram Comment-to-DM and Story Reply automation running 24/7 on Cloudflare Free ($0/mo). Copy 1 prompt, hand it to any AI agent, and go live in 5 minutes." />
+  <title>ReplyFlow — Free Instagram Comment & Story Automation</title>
+  <meta name="description" content="Free, open-source Instagram Comment-to-DM and Story Reply automation with a Visual Node Builder. Copy 1 prompt to any AI Agent and go live 24/7 for $0/month." />
   <meta name="theme-color" content="#060811" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f58529'/%3E%3Cstop offset='50%25' stop-color='%23dd2a7b'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpolygon points='35 12 17 36 31 36 29 52 47 28 33 28 35 12' fill='%23fff'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,14 +12,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #060811;
-      --surface: #0e1220;
-      --surface-2: #141a2e;
+      --bg: #05070f;
+      --surface: #0c101d;
+      --surface-2: #13192b;
       --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
+      --border-strong: rgba(255, 255, 255, 0.15);
       --text: #f8fafc;
-      --text-2: #b6c0d4;
-      --text-3: #7d89a3;
+      --text-2: #a9b5cc;
+      --text-3: #6f7c97;
       --accent: #a78bfa;
       --accent-strong: #7c3aed;
       --ig-grad: linear-gradient(135deg, #f58529 0%, #dd2a7b 52%, #7c3aed 100%);
@@ -33,12 +33,12 @@
     body {
       margin: 0;
       background:
-        radial-gradient(960px 520px at 14% -8%, rgba(124, 58, 237, 0.24), transparent 60%),
-        radial-gradient(820px 440px at 88% 2%, rgba(221, 42, 123, 0.18), transparent 60%),
+        radial-gradient(900px 480px at 50% -10%, rgba(124, 58, 237, 0.22), transparent 62%),
+        radial-gradient(640px 380px at 85% 10%, rgba(221, 42, 123, 0.14), transparent 60%),
         var(--bg);
       color: var(--text);
       font-family: 'Inter', 'Alexandria', system-ui, -apple-system, sans-serif;
-      line-height: 1.6;
+      line-height: 1.65;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
@@ -46,13 +46,13 @@
     a { color: inherit; text-decoration: none; }
     .container { width: min(1140px, 100% - 32px); margin: 0 auto; }
 
-    /* Navbar */
+    /* Minimal Navbar */
     .nav {
       position: sticky;
       top: 0;
       z-index: 60;
-      backdrop-filter: blur(18px);
-      background: rgba(6, 8, 17, 0.8);
+      backdrop-filter: blur(20px);
+      background: rgba(5, 7, 15, 0.78);
       border-bottom: 1px solid var(--border);
     }
     .nav-inner {
@@ -60,7 +60,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      height: 68px;
+      height: 66px;
     }
     .brand {
       display: flex;
@@ -77,13 +77,13 @@
       background: var(--ig-grad);
       display: grid;
       place-items: center;
-      box-shadow: 0 6px 20px rgba(221, 42, 123, 0.36);
+      box-shadow: 0 6px 22px rgba(221, 42, 123, 0.36);
       flex-shrink: 0;
     }
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 26px;
       color: var(--text-2);
       font-size: 13.5px;
       font-weight: 500;
@@ -105,21 +105,21 @@
       font-family: inherit;
       font-size: 12px;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 5px 11px;
       border-radius: 7px;
       cursor: pointer;
       transition: all 0.15s;
     }
     .lang-btn.active { background: var(--accent-strong); color: #fff; }
 
-    /* Glowing Magnetic Copy CTA Button */
+    /* Glowing Magnetic Copy CTA */
     @keyframes glowPulse {
-      0%, 100% { box-shadow: 0 0 24px rgba(221, 42, 123, 0.42), 0 0 56px rgba(124, 58, 237, 0.25); }
-      50% { box-shadow: 0 0 34px rgba(245, 133, 41, 0.56), 0 0 74px rgba(124, 58, 237, 0.42); }
+      0%, 100% { box-shadow: 0 0 26px rgba(221, 42, 123, 0.44), 0 0 60px rgba(124, 58, 237, 0.25); }
+      50% { box-shadow: 0 0 38px rgba(245, 133, 41, 0.58), 0 0 80px rgba(124, 58, 237, 0.42); }
     }
     @keyframes shimmerSweep {
-      0% { transform: translateX(-140%) skewX(-20deg); }
-      100% { transform: translateX(260%) skewX(-20deg); }
+      0% { transform: translateX(-150%) skewX(-20deg); }
+      100% { transform: translateX(270%) skewX(-20deg); }
     }
     .btn {
       position: relative;
@@ -134,7 +134,7 @@
       border-radius: 14px;
       border: 1px solid transparent;
       cursor: pointer;
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, border-color 0.2s, background 0.2s;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, border-color 0.2s, background 0.2s;
       white-space: nowrap;
       user-select: none;
     }
@@ -142,24 +142,24 @@
       background: var(--ig-grad);
       color: #fff;
       overflow: hidden;
-      animation: glowPulse 3.2s ease-in-out infinite;
+      animation: glowPulse 3s ease-in-out infinite;
       border: 1px solid rgba(255, 255, 255, 0.24);
     }
     .btn-glow::before {
       content: '';
       position: absolute;
       inset: 0;
-      width: 45%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-      animation: shimmerSweep 3.4s ease-in-out infinite;
+      width: 42%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+      animation: shimmerSweep 3.2s ease-in-out infinite;
       pointer-events: none;
     }
     .btn-glow:hover {
-      box-shadow: 0 0 40px rgba(221, 42, 123, 0.72), 0 0 84px rgba(124, 58, 237, 0.48);
+      box-shadow: 0 0 46px rgba(221, 42, 123, 0.78), 0 0 92px rgba(124, 58, 237, 0.52);
     }
     .btn-glow.is-copied {
       background: linear-gradient(135deg, #059669, #10b981);
-      box-shadow: 0 0 36px rgba(16, 185, 129, 0.65);
+      box-shadow: 0 0 38px rgba(16, 185, 129, 0.7);
       animation: none;
     }
     .btn-ghost {
@@ -168,9 +168,20 @@
       border-color: var(--border-strong);
       font-weight: 600;
     }
-    .btn-ghost:hover { border-color: rgba(167, 139, 250, 0.58); background: #1a223b; transform: translateY(-2px); }
+    .btn-ghost:hover { border-color: rgba(167, 139, 250, 0.55); background: #1a223a; transform: translateY(-2px); }
     .btn-sm { padding: 8px 14px; font-size: 12.5px; border-radius: 10px; }
-    .btn-lg { padding: 15px 28px; font-size: 15.5px; border-radius: 15px; }
+    .btn-lg { padding: 16px 32px; font-size: 16px; border-radius: 16px; }
+
+    /* Sparkle burst particles on copy */
+    .sparkle-dot {
+      position: fixed;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 300;
+      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease-out;
+    }
 
     /* Toast */
     .rf-toast {
@@ -178,39 +189,37 @@
       bottom: 24px;
       left: 50%;
       transform: translate(-50%, 24px);
-      background: rgba(14, 18, 32, 0.96);
-      border: 1px solid rgba(52, 211, 153, 0.5);
+      background: rgba(12, 16, 29, 0.97);
+      border: 1px solid rgba(52, 211, 153, 0.55);
       color: #ecfdf5;
-      padding: 12px 20px;
+      padding: 12px 22px;
       border-radius: 14px;
       font-size: 13.5px;
       font-weight: 600;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6);
       opacity: 0;
       pointer-events: none;
       transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 200;
-      display: flex;
-      align-items: center;
-      gap: 9px;
+      z-index: 250;
       max-width: calc(100vw - 32px);
+      text-align: center;
     }
     .rf-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-    /* Hero */
-    .hero { padding: 62px 0 42px; text-align: center; }
+    /* Clean Spacious Hero */
+    .hero { padding: 84px 0 56px; text-align: center; }
     .hero-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 6px 15px;
       border-radius: 999px;
-      background: rgba(124, 58, 237, 0.15);
-      border: 1px solid rgba(167, 139, 250, 0.38);
+      background: rgba(124, 58, 237, 0.14);
+      border: 1px solid rgba(167, 139, 250, 0.36);
       color: #ddd6fe;
       font-size: 12.5px;
       font-weight: 600;
-      margin-bottom: 18px;
+      margin-bottom: 22px;
     }
     .pulse-dot {
       width: 8px;
@@ -220,12 +229,12 @@
       box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.22);
     }
     .hero h1 {
-      margin: 0 auto 16px;
-      max-width: 860px;
-      font-size: clamp(32px, 5vw, 54px);
+      margin: 0 auto 18px;
+      max-width: 820px;
+      font-size: clamp(34px, 5.2vw, 58px);
       font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -0.025em;
+      line-height: 1.14;
+      letter-spacing: -0.028em;
     }
     .grad-text {
       background: var(--ig-grad);
@@ -234,544 +243,454 @@
       background-clip: text;
     }
     .hero-sub {
-      margin: 0 auto 26px;
-      max-width: 680px;
-      font-size: 16.5px;
+      margin: 0 auto 32px;
+      max-width: 600px;
+      font-size: 17px;
       color: var(--text-2);
     }
     .hero-cta {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 13px;
+      gap: 14px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      margin-bottom: 22px;
     }
-    .hero-prompt-preview {
-      margin: 0 auto 22px;
-      max-width: 780px;
-      background: rgba(14, 18, 32, 0.85);
-      border: 1px dashed rgba(167, 139, 250, 0.38);
-      border-radius: 14px;
-      padding: 11px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      text-align: start;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    .hero-prompt-preview:hover {
-      border-color: rgba(221, 42, 123, 0.65);
-      background: rgba(20, 26, 46, 0.95);
-    }
-    .hero-prompt-preview code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
-      color: #e2e8f0;
-      line-height: 1.5;
-      word-break: break-word;
-    }
-    html[dir="rtl"] .hero-prompt-preview code { font-family: 'Alexandria', sans-serif; }
-    .hero-prompt-chip {
-      font-size: 11px;
-      font-weight: 700;
-      color: #f9a8d4;
-      background: rgba(221, 42, 123, 0.16);
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .hero-meta {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      flex-wrap: wrap;
-      font-size: 12.5px;
+    .hero-note {
+      font-size: 13px;
       color: var(--text-3);
-      margin-bottom: 38px;
+      margin-bottom: 14px;
     }
-
-    /* Interactive Demo #1: Live Flow + DM Simulator */
-    .demo-shell {
-      background: linear-gradient(180deg, rgba(20, 26, 46, 0.92), rgba(12, 16, 29, 0.98));
-      border: 1px solid var(--border-strong);
-      border-radius: 24px;
-      padding: 20px;
-      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.58);
-      text-align: start;
-    }
-    .demo-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding-bottom: 14px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-    }
-    .demo-bar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .mock-dots { display: flex; gap: 7px; }
-    .mock-dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
-    .mock-dots i:first-child { background: #fb7185; }
-    .mock-dots i:nth-child(2) { background: #fbbf24; }
-    .mock-dots i:nth-child(3) { background: #34d399; }
-    .seg-control {
-      display: inline-flex;
-      background: #090c17;
-      border: 1px solid var(--border-strong);
-      padding: 3px;
-      border-radius: 10px;
-      gap: 3px;
-    }
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-2);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 11px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .seg-btn.active { background: rgba(124, 58, 237, 0.35); color: #fff; box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.5); }
-
-    .demo-grid {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 18px;
-      align-items: stretch;
-    }
-    .mock-canvas {
-      background:
-        radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px) 0 0 / 20px 20px,
-        #090c16;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      justify-content: space-between;
-    }
-    .mock-flow-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .f-node {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 12px 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      cursor: pointer;
-      transition: transform 0.18s, border-color 0.2s, box-shadow 0.25s, background 0.2s;
-    }
-    .f-node:hover { transform: translateY(-2px); border-color: var(--border-strong); }
-    .f-node.is-active {
-      border-color: rgba(167, 139, 250, 0.85);
-      background: rgba(124, 58, 237, 0.14);
-      box-shadow: 0 0 26px rgba(124, 58, 237, 0.32);
-      transform: translateY(-2px);
-    }
-    .f-node.is-done { border-color: rgba(52, 211, 153, 0.48); }
-    .f-node.n1 { border-inline-start: 3px solid #ec4899; }
-    .f-node.n2 { border-inline-start: 3px solid #38bdf8; }
-    .f-node.n3 { border-inline-start: 3px solid #a78bfa; }
-    .f-node.n4 { border-inline-start: 3px solid #f59e0b; }
-    .f-node.n5 { border-inline-start: 3px solid #34d399; }
-    .f-node-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--text-3);
-    }
-    .f-node-status {
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.06);
-      color: var(--text-3);
-    }
-    .f-node.is-active .f-node-status { background: rgba(167, 139, 250, 0.28); color: #ede9fe; }
-    .f-node.is-done .f-node-status { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
-    .f-node strong { font-size: 13px; color: var(--text); }
-    .f-node small { font-size: 11.5px; color: var(--text-2); line-height: 1.4; }
-
-    .demo-step-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-    }
-    .step-hint { font-size: 11.5px; color: var(--text-3); }
-
-    /* Interactive Phone Preview */
-    .mock-phone {
-      background: #080a11;
-      border: 1px solid var(--border-strong);
-      border-radius: 18px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      min-height: 360px;
-    }
-    .mp-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-2);
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-    .mp-chat {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      overflow-y: auto;
-      padding: 2px 0;
-    }
-    @keyframes msgPop {
-      from { opacity: 0; transform: translateY(8px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .mp-bubble {
-      background: #1b202b;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 14px;
-      padding: 10px 12px;
-      font-size: 12.5px;
-      color: #f8fafc;
-      animation: msgPop 0.22s ease-out;
-      max-width: 92%;
-    }
-    .mp-bubble.user {
-      background: #5b21b6;
-      align-self: flex-end;
-      padding: 7px 12px;
-      font-weight: 600;
-    }
-    .mp-bubble.system {
-      background: rgba(56, 189, 248, 0.12);
-      border-color: rgba(56, 189, 248, 0.3);
-      color: #bae6fd;
-      font-size: 11.5px;
-      align-self: stretch;
-      max-width: 100%;
-    }
-    .mp-sub { font-size: 11px; color: #9ca3af; margin-top: 4px; }
-    .mp-btn {
-      margin-top: 8px;
-      display: block;
-      width: 100%;
-      border: none;
-      text-align: center;
-      background: #2f3545;
-      color: #fff;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 7px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.15s, transform 0.12s;
-    }
-    .mp-btn:hover { background: #3f475c; transform: translateY(-1px); }
-    .mp-btn.is-primary { background: rgba(124, 58, 237, 0.45); border: 1px solid rgba(167, 139, 250, 0.55); }
-    .mp-btn.is-link { background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+    .hero-note strong { color: var(--text-2); }
 
     /* Sections */
-    .section { padding: 66px 0; }
-    .sec-head { text-align: center; margin-bottom: 36px; }
+    .section { padding: 72px 0; }
+    .sec-head { text-align: center; margin-bottom: 38px; }
     .sec-eyebrow {
       display: inline-block;
       font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       color: var(--accent);
       margin-bottom: 8px;
     }
     html[dir="rtl"] .sec-eyebrow { letter-spacing: 0; text-transform: none; }
     .sec-head h2 {
       margin: 0 0 10px;
-      font-size: clamp(24px, 3.6vw, 36px);
+      font-size: clamp(26px, 3.8vw, 38px);
       font-weight: 800;
-      line-height: 1.24;
+      line-height: 1.22;
     }
-    .sec-head p { margin: 0 auto; max-width: 650px; color: var(--text-2); font-size: 15px; }
+    .sec-head p { margin: 0 auto; max-width: 580px; color: var(--text-2); font-size: 15.5px; }
 
-    /* 3-Step Zero-Download AI Setup */
-    .setup-card {
-      background: linear-gradient(145deg, rgba(124, 58, 237, 0.13), rgba(16, 21, 38, 0.96));
-      border: 1px solid rgba(167, 139, 250, 0.34);
-      border-radius: 24px;
-      padding: 28px;
+    /* INTERACTIVE NODE CANVAS PLAYGROUND */
+    .playground {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 36px 100px rgba(0, 0, 0, 0.58);
     }
-    .steps-grid {
+    .pg-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      background: rgba(19, 25, 43, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+    .pg-tb-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .seg {
+      display: inline-flex;
+      background: #070a14;
+      border: 1px solid var(--border-strong);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .seg button.active {
+      background: rgba(124, 58, 237, 0.38);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.5);
+    }
+    .drag-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-3);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pg-body {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 22px;
+      grid-template-columns: 1.58fr 1fr;
+      min-height: 490px;
     }
-    .step-box {
-      background: rgba(9, 12, 22, 0.88);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+
+    /* Real Draggable Nodes Stage */
+    .node-stage {
+      position: relative;
+      direction: ltr;
+      text-align: left;
+      min-height: 490px;
+      background:
+        radial-gradient(circle, rgba(255, 255, 255, 0.085) 1px, transparent 1px) 0 0 / 24px 24px,
+        #070a13;
+      overflow: hidden;
+      border-inline-end: 1px solid var(--border);
+      touch-action: none;
+    }
+    .wire-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .wire-base {
+      fill: none;
+      stroke: rgba(167, 139, 250, 0.28);
+      stroke-width: 2.2;
+      transition: stroke 0.25s;
+    }
+    .wire-base.is-lit {
+      stroke: rgba(167, 139, 250, 0.85);
+      stroke-width: 2.8;
+      filter: drop-shadow(0 0 6px rgba(167, 139, 250, 0.65));
+    }
+    @keyframes flowDash {
+      to { stroke-dashoffset: -36; }
+    }
+    .wire-pulse {
+      fill: none;
+      stroke: #f472b6;
+      stroke-width: 3;
+      stroke-dasharray: 8 28;
+      stroke-linecap: round;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    .wire-pulse.is-lit {
+      opacity: 1;
+      animation: flowDash 1s linear infinite;
+    }
+
+    .rf-node {
+      position: absolute;
+      z-index: 3;
+      width: 196px;
+      background: rgba(15, 20, 36, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: 15px;
+      padding: 11px 13px;
+      cursor: grab;
+      user-select: none;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.2s, box-shadow 0.25s;
+    }
+    html[dir="rtl"] .rf-node { direction: rtl; text-align: right; }
+    .rf-node:active { cursor: grabbing; z-index: 10; }
+    .rf-node::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 14px;
+      right: 14px;
+      height: 3px;
+      border-radius: 0 0 4px 4px;
+      background: var(--node-color, #a78bfa);
+    }
+    .rf-node.is-active {
+      border-color: var(--node-color, #a78bfa);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--node-color, #a78bfa) 30%, transparent), 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    .rf-node.is-done {
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+    .rf-node-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .rf-node-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--node-color, #a78bfa);
+      letter-spacing: 0.04em;
+    }
+    .rf-node-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-3);
+    }
+    .rf-node.is-active .rf-node-pill { background: rgba(167, 139, 250, 0.28); color: #fff; }
+    .rf-node.is-done .rf-node-pill { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
+    .rf-node strong { display: block; font-size: 13px; color: var(--text); line-height: 1.3; margin-bottom: 3px; }
+    .rf-node small { display: block; font-size: 11px; color: var(--text-2); line-height: 1.4; }
+    .port {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #0c101d;
+      border: 2px solid var(--node-color, #a78bfa);
+    }
+    .port-in { left: -6px; top: 50%; transform: translateY(-50%); }
+    .port-out { right: -6px; top: 50%; transform: translateY(-50%); }
+    .port-bot { bottom: -6px; left: 50%; transform: translateX(-50%); }
+    .port-top { top: -6px; left: 50%; transform: translateX(-50%); }
+
+    /* Realistic Instagram Chat Panel */
+    .phone-pane {
+      background: #070911;
       padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
     }
-    .step-num {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
+    .ig-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ig-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ig-av {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
       background: var(--ig-grad);
-      color: #fff;
-      font-weight: 800;
+      padding: 2px;
+      display: grid;
+      place-items: center;
       font-size: 14px;
+    }
+    .ig-av span {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #111625;
       display: grid;
       place-items: center;
     }
-    .step-box h3 { margin: 2px 0 0; font-size: 16px; }
-    .step-box p { margin: 0; font-size: 13.5px; color: var(--text-2); }
-    .ai-pills {
+    .ig-user-meta strong { display: block; font-size: 13px; line-height: 1.2; }
+    .ig-user-meta small { font-size: 11px; color: var(--green); }
+    .ig-feed {
+      flex: 1;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 16px;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+      min-height: 320px;
+      max-height: 370px;
+      padding: 4px 2px;
     }
-    .ai-pill {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-2);
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border);
-      padding: 5px 12px;
-      border-radius: 999px;
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-
-    /* Interactive Demo #2: Live Traffic & Rate-Limit Simulator */
-    .traffic-sim {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 22px;
-      padding: 24px;
-      margin-bottom: 22px;
-    }
-    .ts-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .ts-readout {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .ts-pct {
-      font-size: 36px;
-      font-weight: 800;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      transition: color 0.2s;
-    }
-    .ts-badge {
-      padding: 5px 13px;
-      border-radius: 999px;
+    .ig-msg {
+      background: #1a1f2c;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 11px 13px;
       font-size: 12.5px;
-      font-weight: 700;
-      border: 1px solid transparent;
-      transition: all 0.2s;
+      color: #f8fafc;
+      max-width: 92%;
+      animation: popIn 0.24s ease-out;
     }
-    .ts-presets { display: flex; gap: 7px; flex-wrap: wrap; }
-    .ts-slider-wrap { margin-bottom: 18px; }
-    .ts-bar-track {
-      position: relative;
-      height: 14px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, rgba(16,185,129,0.28) 0% 79%, rgba(245,158,11,0.34) 79% 94%, rgba(244,63,94,0.38) 94% 100%);
-      border: 1px solid var(--border);
-      margin-bottom: 10px;
-      overflow: hidden;
+    .ig-msg.is-user {
+      background: linear-gradient(135deg, #6d28d9, #7c3aed);
+      border: none;
+      align-self: flex-end;
+      padding: 8px 13px;
+      font-weight: 600;
     }
-    .ts-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.15s, background 0.2s;
+    .ig-msg.is-event {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.28);
+      color: #bae6fd;
+      font-size: 11.5px;
+      max-width: 100%;
+      border-radius: 12px;
+      padding: 8px 11px;
     }
-    .ts-range {
+    .ig-sub { font-size: 11px; color: #9ca3af; margin-top: 4px; line-height: 1.45; }
+    .ig-btn {
+      margin-top: 8px;
+      display: block;
       width: 100%;
-      accent-color: #a78bfa;
+      border: none;
+      background: #2b3245;
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 9px;
       cursor: pointer;
+      transition: background 0.15s, transform 0.12s;
     }
-    .ts-lanes {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .ts-lane {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    .ts-lane-head {
+    .ig-btn:hover { background: #3b445e; transform: translateY(-1px); }
+    .ig-btn.is-cta { background: rgba(124, 58, 237, 0.55); border: 1px solid rgba(167, 139, 250, 0.6); }
+    .ig-btn.is-link { background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+    .ig-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
     }
-    .ts-lane-state {
-      font-size: 10.5px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 700;
-    }
-    .ts-lane.is-instant { border-color: rgba(52, 211, 153, 0.35); }
-    .ts-lane.is-instant .ts-lane-state { background: rgba(52, 211, 153, 0.16); color: var(--green); }
-    .ts-lane.is-queued { border-color: rgba(251, 191, 36, 0.38); background: rgba(251, 191, 36, 0.06); }
-    .ts-lane.is-queued .ts-lane-state { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
-    .ts-lane small { font-size: 11.5px; color: var(--text-2); line-height: 1.45; }
+    .ig-footer small { font-size: 11.5px; color: var(--text-3); }
 
-    /* Limits & Capacity Cards */
-    .limits-grid {
+    /* Clean Capacity Cards (NO Cloudflare jargon!) */
+    .cap-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      gap: 18px;
+      margin-bottom: 20px;
     }
-    .limit-card {
+    .cap-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
+      border-radius: 22px;
+      padding: 28px 24px;
+      text-align: center;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-    }
-    .limit-tag {
-      display: inline-block;
-      align-self: flex-start;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(124, 58, 237, 0.16);
-      color: #ddd6fe;
-    }
-    .limit-big {
-      font-size: 28px;
-      font-weight: 800;
-      line-height: 1.15;
-      color: var(--text);
-    }
-    .limit-list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      font-size: 13px;
-      color: var(--text-2);
-    }
-
-    /* Features Grid */
-    .feat-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .feat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
+      align-items: center;
+      gap: 8px;
       transition: border-color 0.2s, transform 0.2s;
     }
-    .feat-card:hover { border-color: rgba(167, 139, 250, 0.45); transform: translateY(-2px); }
-    .feat-ico {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: rgba(124, 58, 237, 0.14);
-      border: 1px solid rgba(167, 139, 250, 0.26);
-      display: grid;
-      place-items: center;
-      font-size: 20px;
-      margin-bottom: 14px;
+    .cap-card:hover { border-color: rgba(167, 139, 250, 0.42); transform: translateY(-3px); }
+    .cap-num {
+      font-size: clamp(36px, 4.5vw, 48px);
+      font-weight: 800;
+      line-height: 1.05;
+      background: var(--ig-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
-    .feat-card h3 { margin: 0 0 8px; font-size: 16.5px; }
-    .feat-card p { margin: 0; font-size: 13.5px; color: var(--text-2); }
+    .cap-card h3 { margin: 4px 0 0; font-size: 17px; color: var(--text); }
+    .cap-card p { margin: 0; font-size: 13.5px; color: var(--text-2); line-height: 1.6; }
 
-    /* FAQ */
-    .faq-list { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
-    .faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .surge-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .surge-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .surge-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .surge-pill strong { display: block; font-size: 13.5px; }
+    .surge-pill small { display: block; font-size: 12px; color: var(--text-2); }
+
+    /* Rich 12-Question FAQ */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .faq-item[open] { border-color: rgba(167, 139, 250, 0.42); }
     .faq-item summary {
       list-style: none;
-      padding: 16px 20px;
+      padding: 16px 18px;
       font-weight: 600;
-      font-size: 15px;
+      font-size: 14.5px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      line-height: 1.45;
     }
     .faq-item summary::-webkit-details-marker { display: none; }
-    .faq-item summary::after { content: '+'; font-size: 18px; color: var(--accent); font-weight: 700; }
+    .faq-item summary::after {
+      content: '+';
+      font-size: 18px;
+      color: var(--accent);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
     .faq-item[open] summary::after { content: '−'; }
-    .faq-body { padding: 0 20px 16px; font-size: 13.5px; color: var(--text-2); line-height: 1.65; }
+    .faq-body {
+      padding: 0 18px 16px;
+      font-size: 13.5px;
+      color: var(--text-2);
+      line-height: 1.65;
+    }
 
-    /* Footer CTA */
-    .footer-cta {
-      background: linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(221, 42, 123, 0.15));
-      border: 1px solid rgba(167, 139, 250, 0.34);
-      border-radius: 24px;
-      padding: 42px 24px;
+    /* Final CTA */
+    .final-cta {
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.18), rgba(221, 42, 123, 0.12));
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      border-radius: 26px;
+      padding: 48px 24px;
       text-align: center;
     }
-    .footer-cta h2 { margin: 0 0 10px; font-size: clamp(22px, 3.4vw, 32px); }
-    .footer-cta p { margin: 0 auto 24px; max-width: 580px; color: var(--text-2); }
-    footer { padding: 28px 0 42px; text-align: center; font-size: 12.5px; color: var(--text-3); }
+    .final-cta h2 { margin: 0 0 10px; font-size: clamp(24px, 3.6vw, 34px); }
+    .final-cta p { margin: 0 auto 26px; max-width: 540px; color: var(--text-2); }
+    footer { padding: 28px 0 46px; text-align: center; font-size: 12.5px; color: var(--text-3); }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .nav-links { display: none; }
-      .demo-grid,
-      .steps-grid,
-      .limits-grid,
-      .feat-grid { grid-template-columns: 1fr; }
-      .ts-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 540px) {
-      .mock-flow-row,
-      .ts-lanes { grid-template-columns: 1fr; }
-      .setup-card, .traffic-sim { padding: 18px; }
+      .pg-body { grid-template-columns: 1fr; }
+      .node-stage { border-inline-end: none; border-bottom: 1px solid var(--border); min-height: 450px; }
+      .cap-grid, .surge-bar, .faq-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -785,10 +704,8 @@
         <span>ReplyFlow</span>
       </a>
       <nav class="nav-links">
-        <a href="#demo" data-i18n="navDemo">Interactive Demo</a>
-        <a href="#setup" data-i18n="navSetup">1-Prompt AI Setup</a>
-        <a href="#limits" data-i18n="navLimits">Limits &amp; Protection</a>
-        <a href="#features" data-i18n="navFeatures">Features</a>
+        <a href="#nodes" data-i18n="navNodes">Interactive Nodes</a>
+        <a href="#capacity" data-i18n="navCap">Capacity</a>
         <a href="#faq" data-i18n="navFaq">FAQ</a>
       </nav>
       <div class="nav-actions">
@@ -802,16 +719,16 @@
   </header>
 
   <main>
-    <!-- Hero -->
-    <section class="hero" id="demo">
+    <!-- Clean Spacious Hero -->
+    <section class="hero">
       <div class="container">
         <div class="hero-badge">
           <span class="pulse-dot"></span>
-          <span data-i18n="heroBadge">100% Free Forever · Just Copy 1 Prompt to Any AI Agent</span>
+          <span data-i18n="heroBadge">100% Free Forever · Only Needs an AI Agent</span>
         </div>
-        <h1 data-i18n-html="heroTitle">Automate Instagram Comments &amp; Stories — <span class="grad-text">Zero Monthly Fees</span></h1>
+        <h1 data-i18n-html="heroTitle">Instagram Comment &amp; Story Auto-DM — <span class="grad-text">Free 24/7</span></h1>
         <p class="hero-sub" data-i18n="heroSub">
-          No downloads, no manual setup, no coding. Copy one single prompt, paste it into any AI Agent, and it pulls ReplyFlow from GitHub and deploys your private 24/7 site on Cloudflare Free ($0/mo).
+          Visual floating-node automation with live Follow Check. Just copy 1 prompt, paste it into any AI Agent, and your private 24/7 site goes live in 5 minutes — zero coding, zero monthly fees.
         </p>
 
         <div class="hero-cta">
@@ -819,306 +736,153 @@
             <span>✨</span>
             <span data-i18n="ctaCopy">Copy AI Setup Prompt</span>
           </button>
-          <a class="btn btn-ghost btn-lg" href="https://github.com/A7MAD17400/replyflow" target="_blank" rel="noopener" data-i18n="ctaGithub">★ View Source on GitHub</a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/A7MAD17400/replyflow" target="_blank" rel="noopener" data-i18n="ctaGithub">★ View on GitHub</a>
         </div>
 
-        <div class="hero-prompt-preview" data-copy-prompt="1" role="button" tabindex="0" title="Click to copy">
-          <code id="heroPromptCode"></code>
-          <span class="hero-prompt-chip" data-i18n="clickCopy">Click to Copy</span>
-        </div>
-
-        <div class="hero-meta">
-          <span data-i18n="meta1">✓ $0/month Cloudflare Free</span>
-          <span data-i18n="meta2">✓ Only Needs an AI Agent (Free)</span>
-          <span data-i18n="meta3">✓ 100% Private on Your Own Server</span>
-          <span data-i18n="meta4">✓ English + العربية Built-In</span>
-        </div>
-
-        <!-- INTERACTIVE DEMO #1: Live Flow + Instagram DM Simulator -->
-        <div class="demo-shell">
-          <div class="demo-bar">
-            <div class="demo-bar-left">
-              <div class="mock-dots"><i></i><i></i><i></i></div>
-              <strong style="font-size:13px;" data-i18n="demoTitle">Interactive Flow Simulator — Click Any Step or Tap Buttons in Chat!</strong>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div class="seg-control" role="group" aria-label="Visitor Type">
-                <button type="button" class="seg-btn active" id="simModeNew" data-i18n="simNew">New Visitor (Not Following)</button>
-                <button type="button" class="seg-btn" id="simModeFollower" data-i18n="simFollower">Existing Follower</button>
-              </div>
-              <button type="button" class="btn btn-ghost btn-sm" id="simAutoPlayBtn" data-i18n="simPlay">▶ Replay Flow</button>
-            </div>
-          </div>
-
-          <div class="demo-grid">
-            <div class="mock-canvas">
-              <div class="f-node n1" data-sim-step="1">
-                <div class="f-node-head"><span>01 · TRIGGER</span><span class="f-node-status" id="st1">READY</span></div>
-                <strong data-i18n="mn1Title">New Comment or Story Reply</strong>
-                <small data-i18n="mn1Sub">Triggers on any comment, keywords, Next/Trial Reels, or all active Stories.</small>
-              </div>
-              <div class="mock-flow-row">
-                <div class="f-node n2" data-sim-step="2">
-                  <div class="f-node-head"><span>02 · REPLY</span><span class="f-node-status" id="st2">IDLE</span></div>
-                  <strong data-i18n="mn2Title">Comment Reply</strong>
-                  <small data-i18n="mn2Sub">Randomized anti-spam reply with natural delay.</small>
-                </div>
-                <div class="f-node n3" data-sim-step="2">
-                  <div class="f-node-head"><span>03 · START</span><span class="f-node-status" id="st3">IDLE</span></div>
-                  <strong data-i18n="mn3Title">Opening DM (START)</strong>
-                  <small data-i18n="mn3Sub">Opens Meta's 24-hour DM window.</small>
-                </div>
-                <div class="f-node n4" data-sim-step="3">
-                  <div class="f-node-head"><span>04 · FOLLOW GATE</span><span class="f-node-status" id="st4">IDLE</span></div>
-                  <strong data-i18n="mn4Title">Smart Follow Check</strong>
-                  <small data-i18n="mn4Sub">Live check: followers skip straight to link!</small>
-                </div>
-                <div class="f-node n5" data-sim-step="4">
-                  <div class="f-node-head"><span>05 · DELIVERY</span><span class="f-node-status" id="st5">IDLE</span></div>
-                  <strong data-i18n="mn5Title">Send Link DM</strong>
-                  <small data-i18n="mn5Sub">640-char bubble or card + URL buttons.</small>
-                </div>
-              </div>
-              <div class="demo-step-controls">
-                <span class="step-hint" id="simHintText"></span>
-                <button type="button" class="btn btn-ghost btn-sm" id="simNextBtn" data-i18n="simNext">Next Step →</button>
-              </div>
-            </div>
-
-            <div class="mock-phone">
-              <div class="mp-head">
-                <strong>@your_account</strong>
-                <span data-i18n="mpPreview">Live Instagram Chat</span>
-              </div>
-              <div class="mp-chat" id="simChatFeed"></div>
-            </div>
-          </div>
+        <div class="hero-note" data-i18n-html="heroNote">
+          Paste into <strong>Antigravity</strong>, <strong>Cursor</strong>, <strong>Claude Code</strong>, or <strong>Codex</strong> — the AI fetches the files from GitHub and deploys everything for you automatically.
         </div>
       </div>
     </section>
 
-    <!-- 1-Prompt AI Agent Setup -->
-    <section class="section" id="setup">
+    <!-- CENTERPIECE: Real Draggable Visual Nodes Playground -->
+    <section class="section" id="nodes" style="padding-top:16px;">
       <div class="container">
         <div class="sec-head">
-          <span class="sec-eyebrow" data-i18n="setupEyebrow">ZERO DOWNLOADS · ZERO CODING</span>
-          <h2 data-i18n="setupTitle">All You Need Is Any AI Agent (100% Free)</h2>
-          <p data-i18n="setupSub">You don't need to download files, edit code, or touch servers. Paste our 1-line prompt into any AI Agent and watch it set up your own private 24/7 site in 5 minutes.</p>
+          <span class="sec-eyebrow" data-i18n="nodesEyebrow">VISUAL NODE BUILDER</span>
+          <h2 data-i18n="nodesTitle">Try the Live Node Canvas Yourself</h2>
+          <p data-i18n="nodesSub">Drag any node around the canvas, switch between Comment &amp; Story flows, and tap buttons inside the Instagram chat to see ReplyFlow in action.</p>
         </div>
 
-        <div class="setup-card">
-          <div class="steps-grid">
-            <div class="step-box">
-              <span class="step-num">1</span>
-              <h3 data-i18n="s1Title">Copy the 1-Line Prompt</h3>
-              <p data-i18n="s1Sub">Click the glowing Copy button above — it already includes the GitHub repository link and full setup instructions.</p>
+        <div class="playground">
+          <div class="pg-toolbar">
+            <div class="pg-tb-group">
+              <div class="seg" role="group" aria-label="Flow Type">
+                <button type="button" class="active" id="flowCommentBtn" data-i18n="tabComment">💬 Comment + Follow Gate</button>
+                <button type="button" id="flowStoryBtn" data-i18n="tabStory">📱 Story Reply</button>
+              </div>
+              <div class="seg" role="group" aria-label="Visitor Mode">
+                <button type="button" class="active" id="visNewBtn" data-i18n="tabNew">New Visitor</button>
+                <button type="button" id="visFolBtn" data-i18n="tabFol">Already Following</button>
+              </div>
             </div>
-            <div class="step-box">
-              <span class="step-num">2</span>
-              <h3 data-i18n="s2Title">Paste into Any AI Agent</h3>
-              <p data-i18n="s2Sub">Paste it into Antigravity, Cursor, Claude Code, Codex, or Windsurf. The AI pulls the code from GitHub and deploys to your free Cloudflare account automatically.</p>
-            </div>
-            <div class="step-box">
-              <span class="step-num">3</span>
-              <h3 data-i18n="s3Title">Connect Instagram &amp; Go Live</h3>
-              <p data-i18n="s3Sub">Open your newly deployed URL — an interactive 5-step Visual Guide walks you through pasting 3 URLs into Meta and connecting Instagram!</p>
+            <div class="pg-tb-group">
+              <span class="drag-badge" data-i18n="dragHint">✋ Drag any node!</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="pgReplayBtn" data-i18n="btnReplay">▶ Replay Demo</button>
             </div>
           </div>
 
-          <div style="text-align:center;">
-            <button type="button" class="btn btn-glow magnetic-btn" data-copy-prompt="1">
-              <span>✨</span>
-              <span data-i18n="ctaCopy">Copy AI Setup Prompt</span>
-            </button>
-          </div>
+          <div class="pg-body">
+            <!-- Real SVG-Wired Draggable Nodes Stage -->
+            <div class="node-stage" id="nodeStage">
+              <svg class="wire-svg" id="wireSvg"></svg>
+            </div>
 
-          <div class="ai-pills">
-            <span class="ai-pill">Antigravity</span>
-            <span class="ai-pill">Cursor</span>
-            <span class="ai-pill">Claude Code</span>
-            <span class="ai-pill">Codex</span>
-            <span class="ai-pill">Windsurf</span>
-            <span class="ai-pill" data-i18n="anyAgent">+ Any AI Coding Agent</span>
+            <!-- Live Instagram Chat Preview -->
+            <div class="phone-pane">
+              <div class="ig-header">
+                <div class="ig-user">
+                  <div class="ig-av"><span>⚡</span></div>
+                  <div class="ig-user-meta">
+                    <strong>@your_account</strong>
+                    <small data-i18n="igOnline">Active now · Auto-DM</small>
+                  </div>
+                </div>
+                <span style="font-size:11px; color:var(--text-3);" data-i18n="igLabel">Instagram DM</span>
+              </div>
+              <div class="ig-feed" id="igChatFeed"></div>
+              <div class="ig-footer">
+                <small id="igHint"></small>
+                <button type="button" class="btn btn-ghost btn-sm" id="igNextBtn"></button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- INTERACTIVE DEMO #2: Limits & Smart Traffic Protection -->
-    <section class="section" id="limits">
+    <!-- Simple Creator-Friendly Capacity & Limits -->
+    <section class="section" id="capacity">
       <div class="container">
         <div class="sec-head">
-          <span class="sec-eyebrow" data-i18n="limEyebrow">TRANSPARENT LIMITS &amp; VIRAL PROTECTION</span>
-          <h2 data-i18n="limTitle">Real Free Limits &amp; Interactive Surge Protection</h2>
-          <p data-i18n="limSub">Drag the live traffic slider below to see how ReplyFlow automatically protects your Meta quota when a Reel goes viral — zero lost leads, zero bans.</p>
+          <span class="sec-eyebrow" data-i18n="capEyebrow">REAL CAPACITY &amp; LIMITS</span>
+          <h2 data-i18n="capTitle">How Many People &amp; Automations Can It Handle?</h2>
+          <p data-i18n="capSub">Clear, honest numbers — zero subscriptions, zero hidden paywalls, and built-in protection when your Reels blow up.</p>
         </div>
 
-        <div class="traffic-sim">
-          <div class="ts-top">
-            <div class="ts-readout">
-              <span class="ts-pct" id="tsPctVal">25%</span>
-              <span class="ts-badge" id="tsModeBadge">Normal Mode</span>
-            </div>
-            <div class="ts-presets">
-              <button type="button" class="btn btn-ghost btn-sm" data-load="25" data-i18n="preCalm">25% Calm</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-load="85" data-i18n="prePeak">85% Peak Surge</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-load="97" data-i18n="preViral">97% Viral Reel</button>
-            </div>
+        <div class="cap-grid">
+          <div class="cap-card">
+            <div class="cap-num">∞</div>
+            <h3 data-i18n="c1Title">Unlimited Automations</h3>
+            <p data-i18n="c1Sub">Create as many Reel, Post, Carousel, and Story automations as you want with zero monthly limits or locked features.</p>
           </div>
-
-          <div class="ts-slider-wrap">
-            <div class="ts-bar-track">
-              <div class="ts-bar-fill" id="tsBarFill" style="width:25%;"></div>
-            </div>
-            <input type="range" min="0" max="100" value="25" id="tsSlider" class="ts-range" aria-label="Simulated Meta Usage Percentage" />
+          <div class="cap-card">
+            <div class="cap-num">~650</div>
+            <h3 data-i18n="c2Title">People / Day (Free Meta App)</h3>
+            <p data-i18n="c2Sub">Handles ~28 full Follow-Gate users every hour, and queues viral surges cleanly all day. Add a 2nd free Meta App for ~1,300+ people/day!</p>
           </div>
-
-          <div class="ts-lanes">
-            <div class="ts-lane" id="lane1">
-              <div class="ts-lane-head"><span data-i18n="l1Name">Priority 1 · DMs &amp; Stories</span><span class="ts-lane-state" id="l1St">Instant</span></div>
-              <small data-i18n="l1Desc">Story replies, START taps, and "I Followed" checks — always served first.</small>
-            </div>
-            <div class="ts-lane" id="lane2">
-              <div class="ts-lane-head"><span data-i18n="l2Name">Priority 2 · New Comments</span><span class="ts-lane-state" id="l2St">Instant</span></div>
-              <small data-i18n="l2Desc">First-time commenters — served right after Priority 1 (oldest first).</small>
-            </div>
-            <div class="ts-lane" id="lane3">
-              <div class="ts-lane-head"><span data-i18n="l3Name">Priority 3 · Comment Replies</span><span class="ts-lane-state" id="l3St">Instant</span></div>
-              <small data-i18n="l3Desc">Deferred at 80%+ so DMs stay instant; backfills automatically below 65%.</small>
-            </div>
-            <div class="ts-lane" id="lane4">
-              <div class="ts-lane-head"><span data-i18n="l4Name">Priority 4 · Repeat Comments</span><span class="ts-lane-state" id="l4St">Instant</span></div>
-              <small data-i18n="l4Desc">Same user commenting again on the same post — drains last below 50%.</small>
-            </div>
+          <div class="cap-card">
+            <div class="cap-num">24/7</div>
+            <h3 data-i18n="c3Title">Multi-Account · Always On</h3>
+            <p data-i18n="c3Sub">Connect multiple Instagram &amp; Facebook accounts. Keeps replying automatically even when your PC and phone are completely turned off.</p>
           </div>
         </div>
 
-        <!-- Exact Real Free Limits -->
-        <div class="limits-grid">
-          <div class="limit-card">
-            <span class="limit-tag" data-i18n="lc1Tag">CLOUDFLARE FREE ($0/MO)</span>
-            <div class="limit-big">100,000 / day</div>
-            <ul class="limit-list">
-              <li data-i18n="lc1a">• 100,000 Worker requests/day (no credit card)</li>
-              <li data-i18n="lc1b">• 100,000 D1 writes/day &amp; 5M reads/day</li>
-              <li data-i18n="lc1c">• 24/7 cloud uptime + automatic 2-min queue Cron</li>
-            </ul>
+        <div class="surge-bar">
+          <div class="surge-pill">
+            <span class="surge-dot" style="background:var(--green);"></span>
+            <div>
+              <strong data-i18n="sp1t">Normal Traffic (0–79%)</strong>
+              <small data-i18n="sp1s">Comment reply + Link DM sent right away.</small>
+            </div>
           </div>
-          <div class="limit-card">
-            <span class="limit-tag" data-i18n="lc2Tag">META DEV MODE (NO REVIEW)</span>
-            <div class="limit-big">~650 users / day</div>
-            <ul class="limit-list">
-              <li data-i18n="lc2a">• 200 API calls/hr per Meta App (~28 full Follow-Gate users/hr)</li>
-              <li data-i18n="lc2b">• Viral surges queue safely &amp; drain automatically all day</li>
-              <li data-i18n="lc2c">• Add a 2nd Meta App for 2× quota (~1,300+ users/day)</li>
-            </ul>
+          <div class="surge-pill">
+            <span class="surge-dot" style="background:var(--amber);"></span>
+            <div>
+              <strong data-i18n="sp2t">High Traffic (80–94%)</strong>
+              <small data-i18n="sp2s">DMs stay instant; public replies catch up once calm.</small>
+            </div>
           </div>
-          <div class="limit-card">
-            <span class="limit-tag" data-i18n="lc3Tag">META MESSAGING WINDOWS</span>
-            <div class="limit-big">7 Days / 24 Hrs</div>
-            <ul class="limit-list">
-              <li data-i18n="lc3a">• 7-day window to send private replies to comments</li>
-              <li data-i18n="lc3b">• 24-hour window after a DM / Story / button tap</li>
-              <li data-i18n="lc3c">• Strict oldest-first drain + auto delay apology (&gt; 2 min)</li>
-            </ul>
+          <div class="surge-pill">
+            <span class="surge-dot" style="background:var(--rose);"></span>
+            <div>
+              <strong data-i18n="sp3t">Viral Reel (95%+)</strong>
+              <small data-i18n="sp3s">Everyone is saved in a Smart Queue — 0 people lost.</small>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Features -->
-    <section class="section" id="features">
-      <div class="container">
-        <div class="sec-head">
-          <span class="sec-eyebrow" data-i18n="featEyebrow">BUILT FOR CREATORS</span>
-          <h2 data-i18n="featTitle">Everything Paid Tools Charge $45/mo For — Free</h2>
-        </div>
-
-        <div class="feat-grid">
-          <div class="feat-card">
-            <div class="feat-ico">🧩</div>
-            <h3 data-i18n="f1Title">Visual Floating-Node Builder</h3>
-            <p data-i18n="f1Sub">Drag, connect, and preview every step visually. Supports 640-character long DM bubbles, Title+Subtitle cards, multiple URL buttons, and 1-click Pro templates.</p>
-          </div>
-          <div class="feat-card">
-            <div class="feat-ico">🫡</div>
-            <h3 data-i18n="f2Title">Live Smart Follow Check</h3>
-            <p data-i18n="f2Sub">Verifies follow status live via Meta API. Followers skip straight to the link; non-followers receive Profile + Confirm buttons with retry spam caps.</p>
-          </div>
-          <div class="feat-card">
-            <div class="feat-ico">📱</div>
-            <h3 data-i18n="f3Title">Comments + Story Replies</h3>
-            <p data-i18n="f3Sub">Works on Reels, Carousels, Posts, Next/Trial Reels, and Live Instagram Stories (all active stories or a specific story).</p>
-          </div>
-          <div class="feat-card">
-            <div class="feat-ico">🛡️</div>
-            <h3 data-i18n="f4Title">Anti-Waste Quota Guards</h3>
-            <p data-i18n="f4Sub">Ignores nested replies ("thanks!"), blocks duplicate button taps, adds randomized human delays, and never wastes calls on spam.</p>
-          </div>
-          <div class="feat-card">
-            <div class="feat-ico">🎓</div>
-            <h3 data-i18n="f5Title">Built-In Visual Tutorial</h3>
-            <p data-i18n="f5Sub">First visit opens an interactive 5-step guide with auto-filled copy URLs, live readiness checklist, and instant English / Arabic toggle.</p>
-          </div>
-          <div class="feat-card">
-            <div class="feat-ico">🔒</div>
-            <h3 data-i18n="f6Title">100% Private &amp; Secure</h3>
-            <p data-i18n="f6Sub">Runs only on your Cloudflare account with optional Dashboard PIN Lock, Telegram token-expiry alerts, and sanitized JSON backups.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ -->
+    <!-- Comprehensive 12-Question FAQ -->
     <section class="section" id="faq">
       <div class="container">
         <div class="sec-head">
-          <span class="sec-eyebrow" data-i18n="faqEyebrow">COMMON QUESTIONS</span>
+          <span class="sec-eyebrow" data-i18n="faqEyebrow">EVERYTHING YOU NEED TO KNOW</span>
           <h2 data-i18n="faqTitle">Frequently Asked Questions</h2>
         </div>
-        <div class="faq-list">
-          <details class="faq-item" open>
-            <summary data-i18n="q1">Do I need to download anything manually or know how to code?</summary>
-            <div class="faq-body" data-i18n="a1">No! Just click "Copy AI Setup Prompt" and paste it into any free AI Agent (Antigravity, Cursor, Claude Code, Codex, etc.). The AI clones ReplyFlow from GitHub, sets up Cloudflare for you, and walks you through Meta step by step.</div>
-          </details>
-          <details class="faq-item">
-            <summary data-i18n="q2">Does it keep replying when my PC and phone are turned off?</summary>
-            <div class="faq-body" data-i18n="a2">Yes! Because it runs on your own Cloudflare Workers Free account, it operates 24/7 in the cloud even when all your devices are shut down.</div>
-          </details>
-          <details class="faq-item">
-            <summary data-i18n="q3">Is it really 100% free with no credit card?</summary>
-            <div class="faq-body" data-i18n="a3">Yes — ReplyFlow is MIT open-source ($0), Cloudflare Workers + D1 Free Plan is $0/month with no card required, and Meta Developer Apps are free.</div>
-          </details>
-          <details class="faq-item">
-            <summary data-i18n="q4">Does it support Arabic as well as English?</summary>
-            <div class="faq-body" data-i18n="a4">Yes! The dashboard and built-in visual tutorial are 100% bilingual — switch between English (LTR) and العربية (RTL) in 1 click at any time.</div>
-          </details>
-        </div>
+
+        <div class="faq-grid" id="faqGrid"></div>
       </div>
     </section>
 
-    <!-- Footer CTA -->
-    <section class="section">
+    <!-- Final CTA -->
+    <section class="section" style="padding-top:24px;">
       <div class="container">
-        <div class="footer-cta">
-          <h2 data-i18n="botTitle">Ready to Launch Your Free 24/7 Auto-DM?</h2>
-          <p data-i18n="botSub">Click once to copy the AI prompt, paste it into your AI Agent, and have your own private ReplyFlow live in 5 minutes.</p>
-          <div class="hero-cta" style="margin-bottom:0;">
-            <button type="button" class="btn btn-glow btn-lg magnetic-btn" data-copy-prompt="1">
-              <span>✨</span>
-              <span data-i18n="ctaCopy">Copy AI Setup Prompt</span>
-            </button>
-            <a class="btn btn-ghost btn-lg" href="https://github.com/A7MAD17400/replyflow" target="_blank" rel="noopener" data-i18n="ctaGithub">★ View Source on GitHub</a>
-          </div>
+        <div class="final-cta">
+          <h2 data-i18n="botTitle">Ready in 5 Minutes — 100% Free</h2>
+          <p data-i18n="botSub">All you need is any free AI Agent. Copy the prompt once, paste it, and launch your private ReplyFlow.</p>
+          <button type="button" class="btn btn-glow btn-lg magnetic-btn" data-copy-prompt="1">
+            <span>✨</span>
+            <span data-i18n="ctaCopy">Copy AI Setup Prompt</span>
+          </button>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="container" data-i18n="footerTxt">
-      ReplyFlow — Free &amp; Open-Source (MIT License) · Runs 24/7 on Cloudflare Workers &amp; D1.
-    </div>
+    <div class="container" data-i18n="footerTxt">ReplyFlow — Free &amp; Open-Source (MIT License)</div>
   </footer>
 
   <div class="rf-toast" id="rfToast" role="status" aria-live="polite"></div>
@@ -1126,423 +890,505 @@
   <script>
     const COPY = {
       en: {
-        navDemo: 'Interactive Demo',
-        navSetup: '1-Prompt AI Setup',
-        navLimits: 'Limits & Protection',
-        navFeatures: 'Features',
+        navNodes: 'Interactive Nodes',
+        navCap: 'Capacity',
         navFaq: 'FAQ',
         navCopy: '✨ Copy AI Prompt',
-        heroBadge: '100% Free Forever · Just Copy 1 Prompt to Any AI Agent',
-        heroTitle: 'Automate Instagram Comments &amp; Stories — <span class="grad-text">Zero Monthly Fees</span>',
-        heroSub: 'No downloads, no manual setup, no coding. Copy one single prompt, paste it into any AI Agent, and it pulls ReplyFlow from GitHub and deploys your private 24/7 site on Cloudflare Free ($0/mo).',
+        heroBadge: '100% Free Forever · Only Needs an AI Agent',
+        heroTitle: 'Instagram Comment &amp; Story Auto-DM — <span class="grad-text">Free 24/7</span>',
+        heroSub: 'Visual floating-node automation with live Follow Check. Just copy 1 prompt, paste it into any AI Agent, and your private 24/7 site goes live in 5 minutes — zero coding, zero monthly fees.',
         ctaCopy: 'Copy AI Setup Prompt',
         ctaCopied: 'Copied! Paste into Your AI Agent ✓',
-        ctaGithub: '★ View Source on GitHub',
-        clickCopy: 'Click to Copy',
-        meta1: '✓ $0/month Cloudflare Free',
-        meta2: '✓ Only Needs an AI Agent (Free)',
-        meta3: '✓ 100% Private on Your Own Server',
-        meta4: '✓ English + العربية Built-In',
+        ctaGithub: '★ View on GitHub',
+        heroNote: 'Paste into <strong>Antigravity</strong>, <strong>Cursor</strong>, <strong>Claude Code</strong>, or <strong>Codex</strong> — the AI fetches the files from GitHub and deploys everything for you automatically.',
         prompt: 'Clone https://github.com/A7MAD17400/replyflow.git, read AI_SETUP.md, and set up & deploy ReplyFlow to my free Cloudflare account step by step. Then guide me through connecting my Instagram account.',
-        toastCopied: '✓ AI Setup Prompt copied! Paste it into Antigravity, Cursor, Claude, or Codex.',
-        demoTitle: 'Interactive Flow Simulator — Click Steps or Tap Chat Buttons!',
-        simNew: 'New Visitor (Not Following)',
-        simFollower: 'Existing Follower',
-        simPlay: '▶ Replay Flow',
-        simNext: 'Next Step →',
-        simReset: '↺ Restart Demo',
-        mpPreview: 'Live Instagram Chat',
-        mn1Title: 'New Comment or Story Reply',
-        mn1Sub: 'Triggers on any comment, keywords, Next/Trial Reels, or all active Stories.',
-        mn2Title: 'Comment Reply',
-        mn2Sub: 'Randomized anti-spam reply with natural delay.',
-        mn3Title: 'Opening DM (START)',
-        mn3Sub: 'Opens Meta\'s 24-hour DM window.',
-        mn4Title: 'Smart Follow Check',
-        mn4Sub: 'Live check: followers skip straight to link!',
-        mn5Title: 'Send Link DM',
-        mn5Sub: '640-char bubble or card + URL buttons.',
-        setupEyebrow: 'ZERO DOWNLOADS · ZERO CODING',
-        setupTitle: 'All You Need Is Any AI Agent (100% Free)',
-        setupSub: 'You don\'t need to download files, edit code, or touch servers. Paste our 1-line prompt into any AI Agent and watch it set up your own private 24/7 site in 5 minutes.',
-        s1Title: 'Copy the 1-Line Prompt',
-        s1Sub: 'Click the glowing Copy button above — it already includes the GitHub repository link and full setup instructions.',
-        s2Title: 'Paste into Any AI Agent',
-        s2Sub: 'Paste it into Antigravity, Cursor, Claude Code, Codex, or Windsurf. The AI pulls the code from GitHub and deploys to your free Cloudflare account automatically.',
-        s3Title: 'Connect Instagram & Go Live',
-        s3Sub: 'Open your newly deployed URL — an interactive 5-step Visual Guide walks you through pasting 3 URLs into Meta and connecting Instagram!',
-        anyAgent: '+ Any AI Coding Agent',
-        limEyebrow: 'TRANSPARENT LIMITS & VIRAL PROTECTION',
-        limTitle: 'Real Free Limits & Interactive Surge Protection',
-        limSub: 'Drag the live traffic slider below to see how ReplyFlow automatically protects your Meta quota when a Reel goes viral — zero lost leads, zero bans.',
-        preCalm: '25% Calm',
-        prePeak: '85% Peak Surge',
-        preViral: '97% Viral Reel',
-        l1Name: 'Priority 1 · DMs & Stories',
-        l1Desc: 'Story replies, START taps, and "I Followed" checks — always served first.',
-        l2Name: 'Priority 2 · New Comments',
-        l2Desc: 'First-time commenters — served right after Priority 1 (oldest first).',
-        l3Name: 'Priority 3 · Comment Replies',
-        l3Desc: 'Deferred at 80%+ so DMs stay instant; backfills automatically below 65%.',
-        l4Name: 'Priority 4 · Repeat Comments',
-        l4Desc: 'Same user commenting again on the same post — drains last below 50%.',
-        stInstant: 'Instant ⚡',
-        stQueued: 'Safe Queue ⏳',
-        stDeferred: 'Deferred ⏳',
-        modeNormal: 'Normal Mode (0–79%) · All Instant',
-        modeDmFirst: 'DM-First Mode (80–94%) · DMs Instant, Comment Replies Deferred',
-        modeFullQ: 'Safe Full Queue (95%+) · Queued & Drains Automatically',
-        lc1Tag: 'CLOUDFLARE FREE ($0/MO)',
-        lc1a: '• 100,000 Worker requests/day (no credit card)',
-        lc1b: '• 100,000 D1 writes/day & 5M reads/day',
-        lc1c: '• 24/7 cloud uptime + automatic 2-min queue Cron',
-        lc2Tag: 'META DEV MODE (NO REVIEW)',
-        lc2a: '• 200 API calls/hr per Meta App (~28 full Follow-Gate users/hr)',
-        lc2b: '• Viral surges queue safely & drain automatically all day',
-        lc2c: '• Add a 2nd Meta App for 2× quota (~1,300+ users/day)',
-        lc3Tag: 'META MESSAGING WINDOWS',
-        lc3a: '• 7-day window to send private replies to comments',
-        lc3b: '• 24-hour window after a DM / Story / button tap',
-        lc3c: '• Strict oldest-first drain + auto delay apology (> 2 min)',
-        featEyebrow: 'BUILT FOR CREATORS',
-        featTitle: 'Everything Paid Tools Charge $45/mo For — Free',
-        f1Title: 'Visual Floating-Node Builder',
-        f1Sub: 'Drag, connect, and preview every step visually. Supports 640-character long DM bubbles, Title+Subtitle cards, multiple URL buttons, and 1-click Pro templates.',
-        f2Title: 'Live Smart Follow Check',
-        f2Sub: 'Verifies follow status live via Meta API. Followers skip straight to the link; non-followers receive Profile + Confirm buttons with retry spam caps.',
-        f3Title: 'Comments + Story Replies',
-        f3Sub: 'Works on Reels, Carousels, Posts, Next/Trial Reels, and Live Instagram Stories (all active stories or a specific story).',
-        f4Title: 'Anti-Waste Quota Guards',
-        f4Sub: 'Ignores nested replies ("thanks!"), blocks duplicate button taps, adds randomized human delays, and never wastes calls on spam.',
-        f5Title: 'Built-In Visual Tutorial',
-        f5Sub: 'First visit opens an interactive 5-step guide with auto-filled copy URLs, live readiness checklist, and instant English / Arabic toggle.',
-        f6Title: '100% Private & Secure',
-        f6Sub: 'Runs only on your Cloudflare account with optional Dashboard PIN Lock, Telegram token-expiry alerts, and sanitized JSON backups.',
-        faqEyebrow: 'COMMON QUESTIONS',
+        toastCopied: '✓ Prompt copied! Paste it into any AI Agent to launch ReplyFlow for free.',
+        nodesEyebrow: 'VISUAL NODE BUILDER',
+        nodesTitle: 'Try the Live Node Canvas Yourself',
+        nodesSub: 'Drag any node around the canvas, switch between Comment & Story flows, and tap buttons inside the Instagram chat to see ReplyFlow in action.',
+        tabComment: '💬 Comment + Follow Gate',
+        tabStory: '📱 Story Reply',
+        tabNew: 'New Visitor',
+        tabFol: 'Already Following',
+        dragHint: '✋ Drag any node!',
+        btnReplay: '▶ Replay Demo',
+        igOnline: 'Active now · Auto-DM',
+        igLabel: 'Instagram DM',
+        capEyebrow: 'REAL CAPACITY & LIMITS',
+        capTitle: 'How Many People & Automations Can It Handle?',
+        capSub: 'Clear, honest numbers — zero subscriptions, zero hidden paywalls, and built-in protection when your Reels blow up.',
+        c1Title: 'Unlimited Automations',
+        c1Sub: 'Create as many Reel, Post, Carousel, and Story automations as you want with zero monthly limits or locked features.',
+        c2Title: 'People / Day (Free Meta App)',
+        c2Sub: 'Handles ~28 full Follow-Gate users every hour, and queues viral surges cleanly all day. Add a 2nd free Meta App for ~1,300+ people/day!',
+        c3Title: 'Multi-Account · Always On',
+        c3Sub: 'Connect multiple Instagram & Facebook accounts. Keeps replying automatically even when your PC and phone are completely turned off.',
+        sp1t: 'Normal Traffic (0–79%)',
+        sp1s: 'Comment reply + Link DM sent right away.',
+        sp2t: 'High Traffic (80–94%)',
+        sp2s: 'DMs stay instant; public replies catch up once calm.',
+        sp3t: 'Viral Reel (95%+)',
+        sp3s: 'Everyone is saved in a Smart Queue — 0 people lost.',
+        faqEyebrow: 'EVERYTHING YOU NEED TO KNOW',
         faqTitle: 'Frequently Asked Questions',
-        q1: 'Do I need to download anything manually or know how to code?',
-        a1: 'No! Just click "Copy AI Setup Prompt" and paste it into any free AI Agent (Antigravity, Cursor, Claude Code, Codex, etc.). The AI clones ReplyFlow from GitHub, sets up Cloudflare for you, and walks you through Meta step by step.',
-        q2: 'Does it keep replying when my PC and phone are turned off?',
-        a2: 'Yes! Because it runs on your own Cloudflare Workers Free account, it operates 24/7 in the cloud even when all your devices are shut down.',
-        q3: 'Is it really 100% free with no credit card?',
-        a3: 'Yes — ReplyFlow is MIT open-source ($0), Cloudflare Workers + D1 Free Plan is $0/month with no card required, and Meta Developer Apps are free.',
-        q4: 'Does it support Arabic as well as English?',
-        a4: 'Yes! The dashboard and built-in visual tutorial are 100% bilingual — switch between English (LTR) and العربية (RTL) in 1 click at any time.',
-        botTitle: 'Ready to Launch Your Free 24/7 Auto-DM?',
-        botSub: 'Click once to copy the AI prompt, paste it into your AI Agent, and have your own private ReplyFlow live in 5 minutes.',
-        footerTxt: 'ReplyFlow — Free & Open-Source (MIT License) · Runs 24/7 on Cloudflare Workers & D1.'
+        botTitle: 'Ready in 5 Minutes — 100% Free',
+        botSub: 'All you need is any free AI Agent. Copy the prompt once, paste it, and launch your private ReplyFlow.',
+        footerTxt: 'ReplyFlow — Free & Open-Source (MIT License)',
+        faqs: [
+          ['Do I need coding skills or manual file downloads?', 'Not at all! Just click "Copy AI Setup Prompt" and paste it into any free AI Agent (Antigravity, Cursor, Claude Code, or Codex). The AI pulls the code straight from GitHub, sets everything up, and deploys your live link automatically.'],
+          ['Is it really 100% free? Do I need a credit card?', 'Yes — 100% free ($0/month) and no credit card required. ReplyFlow is open-source, your cloud hosting tier is free, and creating a Meta Developer App is free.'],
+          ['Does it keep working when my computer and phone are off?', 'Yes! Once your AI Agent deploys it, it runs 24/7 in the cloud — every comment and Story reply is answered automatically even while you sleep.'],
+          ['How many automations and people per day can it handle?', 'You can create unlimited automations. Under Meta\'s instant free developer limit, one Meta App smoothly handles ~28 full Follow-Gate people per hour (~650 people/day with the Smart Queue). Adding a 2nd free Meta App doubles that to ~1,300+ people/day!'],
+          ['What happens if a Reel goes viral and gets 1,000+ comments?', 'Nothing is lost! ReplyFlow detects rising traffic automatically, prioritizes DMs first at 80%, and saves everyone in a durable Smart Queue at 95%+ — delivering oldest-first automatically all day with a polite delay apology if anyone waits over 2 minutes.'],
+          ['Is it safe for my Instagram account? Will Meta ban me?', 'Yes, it is 100% official! It uses Meta\'s official Graph API and Webhooks (never asks for your Instagram password or uses sketchy browser scripts), plus adds natural random delays and automatically pauses before hitting Meta limits.'],
+          ['What type of Instagram account do I need?', 'Your Instagram account must be a free Professional account (Creator or Business — takes 10 seconds to switch in Instagram settings) linked to a Facebook Page.'],
+          ['Does it work on Instagram Stories too?', 'Yes! You can create Story automations that reply instantly in DM whenever someone replies (text or emoji) to all your active Stories or one specific Story — with optional Smart Follow Check.'],
+          ['How does the Smart Follow Check work?', 'It checks live via Meta API whether the person follows you. If they already follow you, they skip the follow request and receive your link right away! If not, they get a Profile button + "I Followed" button.'],
+          ['Can I connect more than one Instagram or Facebook account?', 'Yes! You can connect multiple Instagram accounts and Facebook Pages in the same dashboard, and even isolate separate brands on separate Meta Apps so their hourly limits never affect each other.'],
+          ['Does it support Arabic and long DM messages?', 'Yes! The entire dashboard and built-in 5-step Visual Tutorial support both English (LTR) and Arabic (RTL) in 1 click, and you can send full long DM messages up to 640 characters with link buttons.'],
+          ['Can anyone else see my accounts, links, or messages?', 'No! Your copy runs privately on your own cloud account — zero shared servers, zero access by anyone else, plus an optional Dashboard PIN Lock and Telegram alerts if any account needs reconnecting.']
+        ]
       },
       ar: {
-        navDemo: 'تجربة تفاعلية',
-        navSetup: 'التشغيل بـ 1 برومبت',
-        navLimits: 'الحدود والحماية',
-        navFeatures: 'المميزات',
-        navFaq: 'أسئلة شائعة',
-        navCopy: '✨ نسخ برومبت الذكاء الاصطناعي',
-        heroBadge: 'مجاني 100% للأبد · انسخ برومبت واحد بس وادّيه لأي AI Agent',
-        heroTitle: 'رد تلقائي على كومنتات وستوري إنستجرام — <span class="grad-text">بدون أي اشتراك</span>',
-        heroSub: 'مش هتعمل داونلود ولا هتكتب سطر كود واحد! انسخ برومبت واحد بس وابعته لأي مساعد ذكاء اصطناعي، وهو هيحمّل ReplyFlow من GitHub ويرفعلك موقعك الخاص 24/7 على Cloudflare مجانًا (0 دولار/شهر).',
+        navNodes: 'تجربة النودز',
+        navCap: 'الحدود والسعة',
+        navFaq: 'الأسئلة الشائعة',
+        navCopy: '✨ نسخ برومبت الـ AI',
+        heroBadge: 'مجاني 100% للأبد · محتاج بس AI Agent',
+        heroTitle: 'رد تلقائي على كومنتات وستوري إنستجرام — <span class="grad-text">مجانًا 24/7</span>',
+        heroSub: 'نظام نودز مرئي مع فحص فولو حقيقي. انسخ برومبت واحد بس وابعته لأي AI Agent، وهو هيسحب الكود من GitHub ويرفعلك موقعك الخاص شغّال 24 ساعة في 5 دقايق — بدون برمجة وبدون اشتراك.',
         ctaCopy: 'نسخ برومبت التثبيت للـ AI',
         ctaCopied: 'تم النسخ! ابعته للـ AI Agent ✓',
-        ctaGithub: '★ كود المشروع على GitHub',
-        clickCopy: 'اضغط للنسخ',
-        meta1: '✓ 0 دولار/شهر على Cloudflare',
-        meta2: '✓ محتاج بس AI Agent مجاني',
-        meta3: '✓ خصوصية 100% على سيرفرك الخاص',
-        meta4: '✓ عربي + إنجليزي بالكامل',
+        ctaGithub: '★ الكود على GitHub',
+        heroNote: 'ابعته لـ <strong>Antigravity</strong> أو <strong>Cursor</strong> أو <strong>Claude Code</strong> أو <strong>Codex</strong> — الذكاء الاصطناعي هيسحب الملفات من GitHub ويظبّط ويرفع كل حاجة لوحده.',
         prompt: 'حمّل مشروع https://github.com/A7MAD17400/replyflow.git واقرأ ملف AI_SETUP.md، وظبّط لي ReplyFlow وارفعه على حسابي المجاني في Cloudflare خطوة بخطوة، وبعدها اشرحلي بالعربي ببساطة إزاي أربط حساب إنستجرام.',
-        toastCopied: '✓ تم نسخ البرومبت! الصقه في Antigravity أو Cursor أو Claude أو Codex.',
-        demoTitle: 'محاكي تفاعلي حي — اضغط على أي خطوة أو جرّب الأزرار جوه الشات!',
-        simNew: 'زائر جديد (مش عامل فولو)',
-        simFollower: 'متابع من الأول',
-        simPlay: '▶ إعادة التشغيل',
-        simNext: 'الخطوة التالية ←',
-        simReset: '↺ إعادة التجربة',
-        mpPreview: 'معاينة شات إنستجرام',
-        mn1Title: 'كومنت جديد أو رد على الستوري',
-        mn1Sub: 'يشتغل على كل الكومنتات، أو كلمات محددة، أو البوست القادم، أو كل الستوريز.',
-        mn2Title: 'رد على الكومنت',
-        mn2Sub: 'صيغ عشوائية ضد السبام بتأخير طبيعي.',
-        mn3Title: 'رسالة البداية (START)',
-        mn3Sub: 'تفتح نافذة الـ 24 ساعة مع ميتا.',
-        mn4Title: 'فحص الفولو الذكي',
-        mn4Sub: 'فحص حي: المتابع ياخد اللينك فورًا!',
-        mn5Title: 'إرسال اللينك في الخاص',
-        mn5Sub: 'رسالة طويلة (640 حرف) أو كارت وأزرار.',
-        setupEyebrow: 'بدون تحميل يدوي · بدون برمجة',
-        setupTitle: 'كل اللي محتاجه بس AI Agent (مجاني 100%)',
-        setupSub: 'مش محتاج تنزل ملفات ولا تعدّل أكواد ولا تفهم في السيرفرات. انسخ جملة واحدة بس وابعتها للذكاء الاصطناعي وهو هيعملك كل حاجة أوتوماتيك في 5 دقايق.',
-        s1Title: 'انسخ البرومبت الجاهز',
-        s1Sub: 'اضغط على الزرار المضيء فوق — جواه رابط GitHub وكل تعليمات التثبيت جاهزة.',
-        s2Title: 'ابعته لأي AI Agent',
-        s2Sub: 'الصقه في Antigravity أو Cursor أو Claude Code أو Codex — هيسحب الكود ويرفعه على حساب Cloudflare المجاني بتاعك تلقائيًا.',
-        s3Title: 'اربط إنستجرام واشتغل لايف',
-        s3Sub: 'افتح رابط موقعك الجديد — هيظهرلك دليل مرئي تفاعلي من 5 خطوات يشرحلك ربط ميتا في دقايق!',
-        anyAgent: '+ أي مساعد ذكاء اصطناعي',
-        limEyebrow: 'الحدود الفعلية والحماية وقت الضغط',
-        limTitle: 'الحدود المجانية الحقيقية + محاكي الضغط التفاعلي',
-        limSub: 'حرّك مؤشر الضغط تحت وشوف بنفسك إزاي ReplyFlow بيحمي حسابك أوتوماتيك لما ريل يفرقع — بدون حظر ومن غير ما ولا متابع يضيع.',
-        preCalm: '25% هادي',
-        prePeak: '85% ضغط عالي',
-        preViral: '97% ريل فايرال',
-        l1Name: 'أولوية 1 · الخاص والستوري',
-        l1Desc: 'ردود الستوري وضغطات START و«عملت فولو» — دايمًا بيتبعتوا قبل أي حد.',
-        l2Name: 'أولوية 2 · كومنتات جديدة',
-        l2Desc: 'الناس الجديدة — بيتبعتلهم فورًا بعد أولوية 1 (من الأقدم للأحدث).',
-        l3Name: 'أولوية 3 · ردود الكومنتات',
-        l3Desc: 'بتتأجل عند 80%+ عشان الخاص يفضل فوري، وبترجع أوتوماتيك تحت 65%.',
-        l4Name: 'أولوية 4 · الكومنتات المكررة',
-        l4Desc: 'نفس الشخص اللي كرر الكومنت — آخر أولوية بعد ما الضغط يهدى تحت 50%.',
-        stInstant: 'فوري ⚡',
-        stQueued: 'طابور آمن ⏳',
-        stDeferred: 'مؤجل ⏳',
-        modeNormal: 'الوضع الطبيعي (0–79%) · كل حاجة فورية',
-        modeDmFirst: 'أولوية الخاص (80–94%) · الخاص فوري وتأجيل رد الكومنت',
-        modeFullQ: 'طابور آمن كامل (95%+) · حفظ الكل وتفريغ تدريجي أوتوماتيك',
-        lc1Tag: 'خطة CLOUDFLARE المجانية (0$)',
-        lc1a: '• 100,000 طلب سيرفر يوميًا (بدون فيزا)',
-        lc1b: '• 100,000 كتابة و 5 مليون قراءة يوميًا في قاعدة البيانات',
-        lc1c: '• شغّال 24/7 + مجدول كل دقيقتين لتفريغ الطابور تلقائيًا',
-        lc2Tag: 'وضع مطوري ميتا (بدون مراجعة)',
-        lc2a: '• 200 طلب/ساعة لكل تطبيق ميتا (~28 شخص كامل بالفولو/ساعة)',
-        lc2b: '• وقت الضغط العالي الطابور بيخدم ~650 شخص يوميًا بدون ضياع',
-        lc2c: '• تقدر تضيف تطبيق ميتا تاني وتضاعف الحصة (~1,300+/يوم)',
-        lc3Tag: 'قوانين نوافذ ميتا الرسمية',
-        lc3a: '• سماح 7 أيام للرد في الخاص على أي كومنت',
-        lc3b: '• سماح 24 ساعة بعد أي رد ستوري أو ضغطة زر',
-        lc3c: '• ترتيب الأقدم للأحدث + اعتذار تلقائي لو التأخير زاد عن دقيقتين',
-        featEyebrow: 'معمول لصنّاع المحتوى',
-        featTitle: 'كل مميزات الأدوات اللي بـ 45 دولار شهريًا — مجانًا',
-        f1Title: 'محرر مسارات مرئي بالسحب والتوصيل',
-        f1Sub: 'ارسم مسارك ومعاينة حية لشات إنستجرام، مع دعم الرسائل الطويلة (640 حرف) والكروت والأزرار والقوالب الجاهزة.',
-        f2Title: 'فحص فولو حقيقي لحظي',
-        f2Sub: 'المتابع من الأول ياخد اللينك فورًا، وغير المتابع يظهرله زر البروفايل وزر تأكيد الفولو مع منع سبام الضغطات.',
-        f3Title: 'الكومنتات + ردود الستوري',
-        f3Sub: 'شغّال على الريلز والكاروسيل والبوست القادم تلقائيًا وستوري إنستجرام (كل الستوريز أو ستوري محددة).',
-        f4Title: 'حماية الحصة ومنع الهدر',
-        f4Sub: 'يتجاهل الردود الفرعية («شكرًا»)، يمنع تكرار ضغطات الزراير، ويضيف تأخير عشوائي طبيعي.',
-        f5Title: 'دليل مرئي تفاعلي جوه البرنامج',
-        f5Sub: 'أول ما تفتح موقعك بيظهرلك دليل من 5 خطوات بروابط جاهزة للنسخ وقائمة جاهزية مباشرة وتحويل فوري للعربي.',
-        f6Title: 'خصوصية وأمان 100%',
-        f6Sub: 'على حساب Cloudflare بتاعك لوحدك، مع قفل اختياري بكلمة سر، تنبيهات تليجرام لو التوكن فصل، ونسخ احتياطي.',
-        faqEyebrow: 'أسئلة متكررة',
+        toastCopied: '✓ تم نسخ البرومبت! الصقه في أي AI Agent وهيشغّلك ReplyFlow مجانًا.',
+        nodesEyebrow: 'نظام النودز المرئي (NODES)',
+        nodesTitle: 'جرّب لوحة النودز بنفسك دلوقتي',
+        nodesSub: 'اسحب أي نود وحرّكه على اللوحة، وبدّل بين أوتوميشن الكومنت والستوري، واضغط الزراير جوه شات إنستجرام عشان تشوف البرنامج بيشتغل إزاي لايف.',
+        tabComment: '💬 كومنت + فحص فولو',
+        tabStory: '📱 رد على الستوري',
+        tabNew: 'زائر جديد',
+        tabFol: 'متابع من الأول',
+        dragHint: '✋ اسحب أي نود!',
+        btnReplay: '▶ إعادة العرض',
+        igOnline: 'نشط الآن · رد تلقائي',
+        igLabel: 'شات إنستجرام',
+        capEyebrow: 'الحدود والسعة الفعلية',
+        capTitle: 'كم أوتوميشن وكم شخص في اليوم؟',
+        capSub: 'أرقام حقيقية واضحة بدون كلام تقني معقد — بدون اشتراك، وبحماية ذكية لو الريل فرقع.',
+        c1Title: 'أوتوميشنز غير محدودة',
+        c1Sub: 'اعمل أي عدد أوتوميشنز على الريلز والبوستات والكاروسيل والستوري بدون أي حد أقصى أو باقات مقفولة.',
+        c2Title: 'شخص / يوميًا (تطبيق ميتا مجاني)',
+        c2Sub: 'يخدم ~28 شخص كامل بالفولو في الساعة، ووقت الضغط الطابور بيخدم الكل على مدار اليوم. تقدر تضيف تطبيق ميتا تاني وتوصل لـ ~1,300+ شخص/يوم!',
+        c3Title: 'أكتر من حساب · شغّال 24 ساعة',
+        c3Sub: 'اربط أكتر من حساب إنستجرام وصفحة فيسبوك، وبيفضل شغّال تلقائيًا حتى لو كمبيوترك وموبايلك مقفولين.',
+        sp1t: 'الضغط العادي (0–79%)',
+        sp1s: 'الرد على الكومنت + اللينك في الخاص فورًا.',
+        sp2t: 'الضغط العالي (80–94%)',
+        sp2s: 'الخاص يفضل فوري والرد على الكومنت يكمّل بعد الهدوء.',
+        sp3t: 'ريل فايرال (95%+)',
+        sp3s: 'الكل بيتحفظ في الطابور الذكي — 0 أشخاص يضيعوا.',
+        faqEyebrow: 'إجابات كل أسئلتك',
         faqTitle: 'الأسئلة الشائعة',
-        q1: 'هل محتاج أنزل ملفات يدوي أو أكون مبرمج؟',
-        a1: 'لأ خالص! اضغط «نسخ برومبت التثبيت للـ AI» والصقه في أي AI Agent مجاني (زي Antigravity أو Cursor أو Claude أو Codex) وهو هيسحب الكود من GitHub ويرفعه على Cloudflare ويمشّيك خطوة بخطوة.',
-        q2: 'هل البرنامج بيفضل شغّال لو قفلت الكمبيوتر والموبايل؟',
-        a2: 'أيوة! لأنه مرفوع على حساب Cloudflare المجاني بتاعك، فبيشتغل 24 ساعة في اليوم حتى لو كل أجهزتك مقفولة.',
-        q3: 'هل فعلاً مجاني 100% ومن غير فيزا؟',
-        a3: 'أيوة — الكود مفتوح المصدر بـ 0 دولار، وخطة Cloudflare المجانية بـ 0 دولار ومن غير كارت بنكي، وتطبيق ميتا مجاني بالكامل.',
-        q4: 'هل فيه لغة عربية كاملة؟',
-        a4: 'أيوة! الموقع والبرنامج والدليل المرئي كلهم عربي وإنجليزي 100% وتقدر تبدّل بينهم بضغطة واحدة في أي وقت.',
-        botTitle: 'جاهز تشغّل نسختك الخاصة 24/7 مجانًا؟',
-        botSub: 'اضغط ضغطة واحدة لنسخ البرومبت، الصقه في الـ AI Agent بتاعك، وموقعك الخاص هيبقى لايف في 5 دقايق.',
-        footerTxt: 'ReplyFlow — مجاني ومفتوح المصدر (رخصة MIT) · يعمل 24/7 على Cloudflare Workers و D1.'
+        botTitle: 'جاهز في 5 دقايق — مجاني 100%',
+        botSub: 'كل اللي محتاجه بس AI Agent مجاني. انسخ البرومبت مرة واحدة وابعتهولُه، وموقعك الخاص هيبقى شغّال لايف.',
+        footerTxt: 'ReplyFlow — مجاني ومفتوح المصدر (رخصة MIT)',
+        faqs: [
+          ['هل لازم أكون مبرمج أو أحمّل ملفات بنفسي؟', 'لأ خالص! اضغط «نسخ برومبت التثبيت للـ AI» وابعته لأي AI Agent مجاني (زي Antigravity أو Cursor أو Claude Code أو Codex). الذكاء الاصطناعي بيسحب الكود مباشرة من GitHub ويرفعلك موقعك الخاص أوتوماتيك.'],
+          ['هل فعلاً مجاني 100% ومن غير فيزا؟', 'أيوة مجاني تمامًا (0 دولار شهريًا) ومش محتاج أي كارت بنكي. البرنامج مفتوح المصدر، والاستضافة المجانية ببلاش، وتطبيق ميتا مجاني.'],
+          ['هل بيفضل شغّال لو قفلت الكمبيوتر والموبايل؟', 'أيوة! بمجرد ما الذكاء الاصطناعي يرفعه، بيفضل شغّال 24 ساعة في اليوم على الإنترنت حتى لو كل أجهزتك مقفولة وأنت نايم.'],
+          ['كم أوتوميشن وكم شخص في اليوم يقدر يخدمهم؟', 'عدد الأوتوميشنز مفتوح بدون حد. وبالنسبة للأشخاص: تطبيق ميتا المجاني العادي بيخدم ~28 شخص كامل بالفولو كل ساعة (حوالي 650 شخص يوميًا مع الطابور الذكي). ولو ربطت تطبيق ميتا تاني مجاني بتضاعفها لـ ~1,300+ شخص في اليوم!'],
+          ['إيه اللي بيحصل لو ريل فرقع وجاب 1,000 كومنت مرة واحدة؟', 'ولا واحد هيضيع! عند 80% البرنامج بيبعت الخاص فورًا ويأجل الرد العام، وعند 95%+ بيحفظ كل الناس في الطابور الذكي ويفرّغهم أوتوماتيك من الأقدم للأحدث طول اليوم، مع اعتذار تلقائي مهذّب لو حد اتأخر أكتر من دقيقتين.'],
+          ['هل البرنامج آمن على حسابي وميتا مش هتحظرني؟', 'آمن 100% لأنه بيشتغل بالربط الرسمي بتاع ميتا (مش بياخد باسوردك ولا بيستخدم طرق مخالفة)، وكمان بيضيف تأخير عشوائي طبيعي وبيهدّي تلقائيًا قبل ما يوصل لحدود ميتا.'],
+          ['إيه نوع حساب إنستجرام المطلوب عشان يشتغل؟', 'لازم حساب إنستجرام يكون احترافي (Creator أو Business — التحويل مجاني في 10 ثواني من إعدادات إنستجرام) ومربوط بصفحة فيسبوك.'],
+          ['هل بيشتغل على ستوري إنستجرام كمان مش الكومنتات بس؟', 'أيوة! تقدر تعمل أوتوميشن للستوري يرد فورًا في الخاص على أي حد يرد على كل الستوريز النشطة أو ستوري محددة (نص أو إيموجي)، مع خيار فحص الفولو كمان.'],
+          ['فحص الفولو الذكي بيشتغل إزاي؟ ولو الشخص متابعني أصلاً؟', 'بيفحص لحظيًا من ميتا: لو الشخص متابعك من الأول بيتخطّى طلب الفولو ويبعتله اللينك فورًا! ولو مش متابعك بيبعتله زر البروفايل + زر «عملت فولو».'],
+          ['ينفع أربط أكتر من حساب إنستجرام أو صفحة فيسبوك؟', 'أيوة! تقدر تربط أكتر من حساب إنستجرام وصفحة فيسبوك في نفس لوحة التحكم، وكمان تعزل كل حساب على تطبيق ميتا منفصل لو حابب.'],
+          ['هل فيه عربي كامل؟ وينفع أكتب رسايل طويلة؟', 'أيوة! لوحة التحكم والدليل المرئي جوه البرنامج عربي وإنجليزي 100% بضغطة زر، وتقدر تكتب رسالة طويلة كاملة لحد 640 حرف مع أزرار الروابط.'],
+          ['هل حد غيري يقدر يشوف حساباتي أو رسايلي؟', 'لأ نهائيًا! نسختك شغالة على حسابك الشخصي لوحدك 100% (مفيش سيرفر مشترك)، وكمان فيها قفل اختياري بكلمة سر وتنبيه تليجرام لو صلاحية أي حساب احتاجت تجديد.']
+        ]
       }
     };
 
     let currentLang = 'en';
-    let simMode = 'new'; // 'new' | 'follower'
-    let simStep = 2;     // 1..4
-    let currentLoad = 25;
+    let flowType = 'comment'; // 'comment' | 'story'
+    let visitorMode = 'new';  // 'new' | 'follower'
+    let simStep = 2;
+    let nodeState = [];
+    let edgesState = [];
     let toastTimer = null;
+
+    function spawnSparkles(x, y) {
+      const colors = ['#f58529', '#dd2a7b', '#a78bfa', '#34d399', '#38bdf8'];
+      for (let i = 0; i < 14; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'sparkle-dot';
+        dot.style.left = `${x}px`;
+        dot.style.top = `${y}px`;
+        dot.style.background = colors[i % colors.length];
+        document.body.appendChild(dot);
+        const ang = (Math.PI * 2 * i) / 14 + (Math.random() * 0.35);
+        const dist = 36 + Math.random() * 44;
+        requestAnimationFrame(() => {
+          dot.style.transform = `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist}px) scale(0.2)`;
+          dot.style.opacity = '0';
+        });
+        setTimeout(() => dot.remove(), 680);
+      }
+    }
 
     function showToast(msg) {
       const t = document.getElementById('rfToast');
       t.textContent = msg;
       t.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
     }
 
-    function copyPrompt(triggerEl) {
+    function copyPrompt(ev) {
       const text = COPY[currentLang].prompt;
+      if (ev && ev.clientX) spawnSparkles(ev.clientX, ev.clientY);
       const done = () => {
         showToast(COPY[currentLang].toastCopied);
-        document.querySelectorAll('[data-copy-prompt]').forEach(el => {
-          if (el.classList.contains('btn-glow')) {
-            el.classList.add('is-copied');
-            const sp = el.querySelector('[data-i18n="ctaCopy"], [data-i18n="navCopy"]');
-            if (sp) sp.textContent = COPY[currentLang].ctaCopied;
-            setTimeout(() => {
-              el.classList.remove('is-copied');
-              if (sp) sp.textContent = COPY[currentLang][sp.dataset.i18n];
-            }, 2200);
-          }
+        document.querySelectorAll('.btn-glow[data-copy-prompt]').forEach(el => {
+          el.classList.add('is-copied');
+          const sp = el.querySelector('[data-i18n="ctaCopy"], [data-i18n="navCopy"]') || el;
+          const origKey = sp.dataset?.i18n;
+          if (origKey) sp.textContent = COPY[currentLang].ctaCopied;
+          setTimeout(() => {
+            el.classList.remove('is-copied');
+            if (origKey) sp.textContent = COPY[currentLang][origKey];
+          }, 2300);
         });
       };
       if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done).catch(done);
       else done();
     }
 
-    // Magnetic subtle cursor-follow glow effect on primary CTA buttons
+    // Magnetic cursor-follow effect on Copy AI Prompt buttons
     document.querySelectorAll('.magnetic-btn').forEach(btn => {
       btn.addEventListener('mousemove', (e) => {
         const r = btn.getBoundingClientRect();
-        const dx = (e.clientX - (r.left + r.width / 2)) * 0.14;
-        const dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
-        btn.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(1.03)`;
+        const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
+        const dy = (e.clientY - (r.top + r.height / 2)) * 0.2;
+        btn.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(1.04)`;
       });
-      btn.addEventListener('mouseleave', () => {
-        btn.style.transform = '';
-      });
+      btn.addEventListener('mouseleave', () => { btn.style.transform = ''; });
     });
 
     document.querySelectorAll('[data-copy-prompt]').forEach(el => {
-      el.addEventListener('click', () => copyPrompt(el));
-      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyPrompt(el); } });
+      el.addEventListener('click', (e) => copyPrompt(e));
     });
 
-    // Interactive Demo #1: Live Flow + DM Simulator
-    function renderSimulator() {
+    // Build real Draggable Nodes + Curved SVG Bezier Wires
+    function getFlowBlueprint() {
       const ar = currentLang === 'ar';
-      const nodes = document.querySelectorAll('.f-node');
-      nodes.forEach(n => {
-        const s = Number(n.dataset.simStep);
-        n.classList.toggle('is-active', s === simStep);
-        n.classList.toggle('is-done', s < simStep);
-      });
-      const stLabels = ar ? ['انتظار', 'نشط الآن', 'تم ✓'] : ['IDLE', 'ACTIVE', 'DONE ✓'];
-      const mapSt = (s) => s < simStep ? stLabels[2] : (s === simStep ? stLabels[1] : stLabels[0]);
-      document.getElementById('st1').textContent = mapSt(1);
-      document.getElementById('st2').textContent = mapSt(2);
-      document.getElementById('st3').textContent = mapSt(2);
-      document.getElementById('st4').textContent = mapSt(3);
-      document.getElementById('st5').textContent = mapSt(4);
-
-      const feed = document.getElementById('simChatFeed');
-      const msgs = [];
-      msgs.push(`<div class="mp-bubble system">${ar ? '💬 المتابع علّق على الريل: «ممكن اللينك؟»' : '💬 User commented on your Reel: "link please!"'}</div>`);
-      if (simStep >= 2) {
-        msgs.push(`<div class="mp-bubble system">${ar ? '↩️ تم الرد على الكومنت تلقائيًا: «بعتلك على الخاص ✉️»' : '↩️ Auto-replied to comment: "Sent you a DM! ✉️"'}</div>`);
-        msgs.push(`
-          <div class="mp-bubble">
-            <div>${ar ? 'أهلاً دوس START 👇' : 'Hey! Tap START 👇'}</div>
-            <div class="mp-sub">${ar ? '(لو الرد اتأخر شوية فده بسبب الضغط، هيوصلك تلقائيًا 🙏)' : '(Short delay possible during peak traffic — link arrives automatically 🙏)'}</div>
-            <button type="button" class="mp-btn is-primary" onclick="advanceSim(3)">START</button>
-          </div>
-        `);
+      const stageW = document.getElementById('nodeStage').clientWidth || 680;
+      const compact = stageW < 620;
+      if (flowType === 'story') {
+        const nodes = [
+          { id: 's1', step: 1, color: '#ec4899', tag: '01 · TRIGGER', title: ar ? 'رد على الستوري' : 'Story Reply', sub: ar ? 'أي نص أو إيموجي على ستوري إنستجرام' : 'Any text or emoji on your Story', x: compact ? 24 : 36, y: 74 },
+          { id: 's2', step: 2, color: '#f59e0b', tag: '02 · FOLLOW GATE', title: ar ? 'فحص الفولو الذكي' : 'Smart Follow Check', sub: ar ? 'المتابع يستلم فورًا · الزائر يضغط فولو' : 'Followers skip · Visitors follow', x: compact ? 24 : 254, y: compact ? 196 : 165 },
+          { id: 's3', step: 3, color: '#34d399', tag: '03 · LINK DM', title: ar ? 'إرسال اللينك في الخاص' : 'Send Link DM', sub: ar ? 'رسالة مباشرة + زر اللينك فورًا' : 'Instant DM + URL button', x: compact ? 24 : 472, y: compact ? 318 : 258 }
+        ];
+        const edges = [
+          { from: 's1', to: 's2', step: 2 },
+          { from: 's2', to: 's3', step: 3 }
+        ];
+        return { nodes, edges };
       }
-      if (simStep >= 3) {
-        msgs.push(`<div class="mp-bubble user">START</div>`);
-        if (simMode === 'follower') {
-          msgs.push(`<div class="mp-bubble system">${ar ? '✅ فحص الفولو الذكي: متابع من الأول ← تخطّى طلب الفولو فورًا!' : '✅ Smart Follow Gate: Already following → skipped prompt!'}</div>`);
+
+      const nodes = [
+        { id: 'n1', step: 1, color: '#ec4899', tag: '01 · TRIGGER', title: ar ? 'كومنت جديد' : 'New Comment', sub: ar ? 'كل الكومنتات على الريل أو البوست' : 'Any comment on Reel or Post', x: compact ? 18 : 28, y: 34 },
+        { id: 'n2', step: 2, color: '#38bdf8', tag: '02 · PUBLIC', title: ar ? 'رد على الكومنت' : 'Comment Reply', sub: ar ? '«بعتلك على الخاص ✉️» (عشوائي)' : '"Sent you a DM! ✉️" (random)', x: compact ? 228 : 262, y: 26 },
+        { id: 'n3', step: 2, color: '#a78bfa', tag: '03 · START DM', title: ar ? 'رسالة البداية' : 'Opening DM', sub: ar ? 'أهلاً دوس START 👇' : 'Hey! Tap START 👇', x: compact ? 18 : 28, y: 184 },
+        { id: 'n4', step: 3, color: '#f59e0b', tag: '04 · FOLLOW GATE', title: ar ? 'فحص الفولو الذكي' : 'Smart Follow Check', sub: ar ? 'فحص حقيقي لحظي للمتابعة' : 'Live IG follower verification', x: compact ? 228 : 262, y: 204 },
+        { id: 'n5', step: 4, color: '#34d399', tag: '05 · LINK DM', title: ar ? 'إرسال اللينك' : 'Send Link DM', sub: ar ? 'الرسالة + زر اللينك (حتى 640 حرف)' : 'Full DM + URL link button', x: compact ? 120 : 472, y: compact ? 344 : 332 }
+      ];
+      const edges = [
+        { from: 'n1', to: 'n2', step: 2 },
+        { from: 'n1', to: 'n3', step: 2 },
+        { from: 'n3', to: 'n4', step: 3 },
+        { from: 'n4', to: 'n5', step: 4 }
+      ];
+      return { nodes, edges };
+    }
+
+    function drawWires() {
+      const svg = document.getElementById('wireSvg');
+      const stage = document.getElementById('nodeStage');
+      const w = stage.clientWidth || 680;
+      const h = stage.clientHeight || 490;
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+      const byId = new Map(nodeState.map(n => [n.id, n]));
+      let html = '';
+      for (const e of edgesState) {
+        const a = byId.get(e.from);
+        const b = byId.get(e.to);
+        if (!a || !b) continue;
+        const aEl = stage.querySelector(`[data-nid="${a.id}"]`);
+        const bEl = stage.querySelector(`[data-nid="${b.id}"]`);
+        const aw = aEl ? aEl.offsetWidth : 196;
+        const ah = aEl ? aEl.offsetHeight : 96;
+        const bw = bEl ? bEl.offsetWidth : 196;
+        const bh = bEl ? bEl.offsetHeight : 96;
+
+        // Smart anchor selection: horizontal if target is mostly to the right, vertical if below
+        const dx = (b.x + bw / 2) - (a.x + aw / 2);
+        const dy = (b.y + bh / 2) - (a.y + ah / 2);
+        let x1, y1, x2, y2, c1x, c1y, c2x, c2y;
+        if (Math.abs(dx) >= Math.abs(dy) * 0.85) {
+          const goRight = dx >= 0;
+          x1 = goRight ? a.x + aw : a.x;
+          y1 = a.y + ah / 2;
+          x2 = goRight ? b.x : b.x + bw;
+          y2 = b.y + bh / 2;
+          const curve = Math.max(46, Math.abs(x2 - x1) * 0.48);
+          c1x = x1 + (goRight ? curve : -curve); c1y = y1;
+          c2x = x2 + (goRight ? -curve : curve); c2y = y2;
         } else {
+          const goDown = dy >= 0;
+          x1 = a.x + aw / 2;
+          y1 = goDown ? a.y + ah : a.y;
+          x2 = b.x + bw / 2;
+          y2 = goDown ? b.y : b.y + bh;
+          const curve = Math.max(38, Math.abs(y2 - y1) * 0.48);
+          c1x = x1; c1y = y1 + (goDown ? curve : -curve);
+          c2x = x2; c2y = y2 + (goDown ? -curve : curve);
+        }
+
+        const d = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
+        const lit = simStep >= e.step;
+        html += `<path class="wire-base ${lit ? 'is-lit' : ''}" d="${d}"/>`;
+        html += `<path class="wire-pulse ${lit ? 'is-lit' : ''}" d="${d}"/>`;
+      }
+      svg.innerHTML = html;
+    }
+
+    function renderNodeStage(resetPositions = true) {
+      const stage = document.getElementById('nodeStage');
+      const bp = getFlowBlueprint();
+      if (resetPositions || nodeState.length !== bp.nodes.length) {
+        nodeState = bp.nodes;
+      } else {
+        // Keep dragged coordinates while updating translated labels
+        nodeState = bp.nodes.map((n, i) => ({ ...n, x: nodeState[i].x, y: nodeState[i].y }));
+      }
+      edgesState = bp.edges;
+
+      stage.querySelectorAll('.rf-node').forEach(el => el.remove());
+      const ar = currentLang === 'ar';
+      const labels = ar ? ['انتظار', 'نشط', 'تم ✓'] : ['IDLE', 'ACTIVE', 'DONE ✓'];
+
+      for (const n of nodeState) {
+        const el = document.createElement('div');
+        el.className = 'rf-node';
+        el.dataset.nid = n.id;
+        el.style.setProperty('--node-color', n.color);
+        el.style.left = `${n.x}px`;
+        el.style.top = `${n.y}px`;
+        const stIdx = n.step < simStep ? 2 : (n.step === simStep ? 1 : 0);
+        if (stIdx === 1) el.classList.add('is-active');
+        if (stIdx === 2) el.classList.add('is-done');
+        el.innerHTML = `
+          <div class="rf-node-top">
+            <span class="rf-node-tag">${n.tag}</span>
+            <span class="rf-node-pill">${labels[stIdx]}</span>
+          </div>
+          <strong>${n.title}</strong>
+          <small>${n.sub}</small>
+          <span class="port port-in"></span>
+          <span class="port port-out"></span>
+        `;
+
+        // Smooth Pointer Dragging + Click-to-Step
+        let dragging = false;
+        let moved = false;
+        let startX = 0, startY = 0, origX = 0, origY = 0;
+
+        el.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          moved = false;
+          startX = e.clientX;
+          startY = e.clientY;
+          origX = n.x;
+          origY = n.y;
+          el.setPointerCapture(e.pointerId);
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+          const maxX = Math.max(10, stage.clientWidth - el.offsetWidth - 10);
+          const maxY = Math.max(10, stage.clientHeight - el.offsetHeight - 10);
+          n.x = Math.min(maxX, Math.max(10, origX + dx));
+          n.y = Math.min(maxY, Math.max(10, origY + dy));
+          el.style.left = `${n.x}px`;
+          el.style.top = `${n.y}px`;
+          drawWires();
+        });
+        el.addEventListener('pointerup', (e) => {
+          if (!dragging) return;
+          dragging = false;
+          try { el.releasePointerCapture(e.pointerId); } catch {}
+          if (!moved) {
+            simStep = n.step;
+            updatePlaygroundUI();
+          }
+        });
+
+        stage.appendChild(el);
+      }
+      drawWires();
+    }
+
+    function updatePlaygroundUI() {
+      const ar = currentLang === 'ar';
+      const labels = ar ? ['انتظار', 'نشط', 'تم ✓'] : ['IDLE', 'ACTIVE', 'DONE ✓'];
+      const stage = document.getElementById('nodeStage');
+      for (const n of nodeState) {
+        const el = stage.querySelector(`[data-nid="${n.id}"]`);
+        if (!el) continue;
+        const stIdx = n.step < simStep ? 2 : (n.step === simStep ? 1 : 0);
+        el.classList.toggle('is-active', stIdx === 1);
+        el.classList.toggle('is-done', stIdx === 2);
+        const pill = el.querySelector('.rf-node-pill');
+        if (pill) pill.textContent = labels[stIdx];
+      }
+      drawWires();
+
+      // Render Live Instagram Chat
+      const feed = document.getElementById('igChatFeed');
+      const msgs = [];
+      if (flowType === 'story') {
+        msgs.push(`<div class="ig-msg is-event">${ar ? '📱 المتابع رد على الستوري: «🔥 اللينك؟»' : '📱 User replied to your Story: "🔥 link?"'}</div>`);
+        if (simStep >= 2) {
+          if (visitorMode === 'follower') {
+            msgs.push(`<div class="ig-msg is-event">${ar ? '✅ متابع من الأول ← تخطّى طلب الفولو فورًا!' : '✅ Already following → skipped Follow Check!'}</div>`);
+          } else {
+            msgs.push(`
+              <div class="ig-msg">
+                <div>${ar ? 'ممكن تعمل فولو وترجع تاني؟ 🫡' : 'Could you follow first and tap below? 🫡'}</div>
+                <button type="button" class="ig-btn" onclick="setSimStep(3)">${ar ? 'البروفايل ↗' : 'Profile ↗'}</button>
+                <button type="button" class="ig-btn is-cta" onclick="setSimStep(3)">${ar ? 'عملت فولو ✓' : 'I Followed ✓'}</button>
+              </div>
+            `);
+          }
+        }
+        if (simStep >= 3 || (simStep >= 2 && visitorMode === 'follower')) {
+          if (visitorMode === 'new') msgs.push(`<div class="ig-msg is-user">${ar ? 'عملت فولو ✓' : 'I Followed ✓'}</div>`);
           msgs.push(`
-            <div class="mp-bubble">
-              <div>${ar ? 'ممكن تعمل فولو وترجع تاني؟ 🫡' : 'Could you follow first and tap below? 🫡'}</div>
-              <div class="mp-sub">${ar ? '(بعد الفولو اللينك هيوصلك فورًا 🙏)' : '(Your link arrives right after following 🙏)'}</div>
-              <button type="button" class="mp-btn" onclick="advanceSim(4)">${ar ? 'البروفايل ↗' : 'Profile ↗'}</button>
-              <button type="button" class="mp-btn is-primary" onclick="advanceSim(4)">${ar ? 'عملت فولو ✓' : 'I Followed ✓'}</button>
+            <div class="ig-msg">
+              <div>${ar ? 'اتفضل اللينك اللي طلبته من الستوري! 🙌' : 'Here\'s the link from the Story! 🙌'}</div>
+              <button type="button" class="ig-btn is-link">${ar ? 'افتح اللينك ↗' : 'Open Link ↗'}</button>
+            </div>
+          `);
+        }
+      } else {
+        msgs.push(`<div class="ig-msg is-event">${ar ? '💬 كومنت جديد على الريل: «ممكن اللينك؟»' : '💬 New comment on Reel: "link please!"'}</div>`);
+        if (simStep >= 2) {
+          msgs.push(`<div class="ig-msg is-event">${ar ? '↩️ رد عام تلقائي: «بعتلك على الخاص ✉️»' : '↩️ Public comment reply: "Sent you a DM! ✉️"'}</div>`);
+          msgs.push(`
+            <div class="ig-msg">
+              <div>${ar ? 'أهلاً دوس START 👇' : 'Hey! Tap START 👇'}</div>
+              <div class="ig-sub">${ar ? '(لو الرد اتأخر شوية فده بسبب الضغط، هيوصلك تلقائيًا 🙏)' : '(Short delay possible during peak traffic — arrives automatically 🙏)'}</div>
+              <button type="button" class="ig-btn is-cta" onclick="setSimStep(3)">START</button>
+            </div>
+          `);
+        }
+        if (simStep >= 3) {
+          msgs.push(`<div class="ig-msg is-user">START</div>`);
+          if (visitorMode === 'follower') {
+            msgs.push(`<div class="ig-msg is-event">${ar ? '✅ متابع من الأول ← تخطّى طلب الفولو فورًا!' : '✅ Already following → skipped Follow Check!'}</div>`);
+          } else {
+            msgs.push(`
+              <div class="ig-msg">
+                <div>${ar ? 'ممكن تعمل فولو وترجع تاني؟ 🫡' : 'Could you follow first and tap below? 🫡'}</div>
+                <button type="button" class="ig-btn" onclick="setSimStep(4)">${ar ? 'البروفايل ↗' : 'Profile ↗'}</button>
+                <button type="button" class="ig-btn is-cta" onclick="setSimStep(4)">${ar ? 'عملت فولو ✓' : 'I Followed ✓'}</button>
+              </div>
+            `);
+          }
+        }
+        if (simStep >= 4 || (simStep >= 3 && visitorMode === 'follower')) {
+          if (visitorMode === 'new') msgs.push(`<div class="ig-msg is-user">${ar ? 'عملت فولو ✓' : 'I Followed ✓'}</div>`);
+          msgs.push(`
+            <div class="ig-msg">
+              <div>${ar ? 'اتفضل اللينك — شكرًا على الفولو! 🙌' : 'Here\'s your link — thanks for the follow! 🙌'}</div>
+              <button type="button" class="ig-btn is-link">${ar ? 'افتح اللينك ↗' : 'Open Link ↗'}</button>
             </div>
           `);
         }
       }
-      if (simStep >= 4 || (simStep >= 3 && simMode === 'follower')) {
-        if (simMode === 'new') {
-          msgs.push(`<div class="mp-bubble user">${ar ? 'عملت فولو ✓' : 'I Followed ✓'}</div>`);
-        }
-        msgs.push(`
-          <div class="mp-bubble">
-            <div>${simMode === 'follower'
-              ? (ar ? 'اتفضل اللينك يا فنان! 🙌' : 'Here you go! 🙌')
-              : (ar ? 'شكرًا على الفولو! اتفضل اللينك اللي طلبته 🙌' : 'Here\'s your link — thanks for the follow! 🙌')}</div>
-            <button type="button" class="mp-btn is-link">${ar ? 'افتح اللينك الآن ↗' : 'Open Link ↗'}</button>
-          </div>
-        `);
-      }
+
       feed.innerHTML = msgs.join('');
       feed.scrollTop = feed.scrollHeight;
 
-      const maxStep = simMode === 'follower' ? 3 : 4;
-      const nextBtn = document.getElementById('simNextBtn');
-      nextBtn.textContent = simStep >= maxStep ? COPY[currentLang].simReset : COPY[currentLang].simNext;
-      const hintsAr = ['', 'اضغط التالي لرؤية رد الكومنت ورسالة START', 'اضغط START في الشات عشان تشوف فحص الفولو الذكي!', simMode === 'follower' ? 'المتابع استلم اللينك فورًا بدون طلب فولو ✓' : 'اضغط «عملت فولو» في الشات عشان يستلم اللينك!', 'تم إرسال اللينك بنجاح ✓'];
-      const hintsEn = ['', 'Click Next to see the auto comment reply + START DM', 'Tap START inside the chat to trigger Smart Follow Check!', simMode === 'follower' ? 'Follower received the link immediately — zero friction ✓' : 'Tap "I Followed" inside the chat to deliver the link!', 'Link delivered automatically ✓'];
-      document.getElementById('simHintText').textContent = (ar ? hintsAr : hintsEn)[Math.min(simStep, 4)];
+      const maxStep = flowType === 'story' ? (visitorMode === 'follower' ? 2 : 3) : (visitorMode === 'follower' ? 3 : 4);
+      document.getElementById('igNextBtn').textContent = simStep >= maxStep
+        ? (ar ? '↺ إعادة التجربة' : '↺ Restart')
+        : (ar ? 'الخطوة التالية ←' : 'Next Step →');
+      document.getElementById('igHint').textContent = simStep >= maxStep
+        ? (ar ? 'تم التسليم بنجاح ✓' : 'Delivered automatically ✓')
+        : (ar ? 'اضغط الزر في الشات أو التالي' : 'Tap button in chat or click Next');
     }
 
-    window.advanceSim = function (targetStep) {
-      const maxStep = simMode === 'follower' ? 3 : 4;
-      simStep = Math.min(maxStep, targetStep);
-      renderSimulator();
-    };
+    window.setSimStep = function (s) { simStep = s; updatePlaygroundUI(); };
 
-    document.querySelectorAll('.f-node[data-sim-step]').forEach(n => {
-      n.addEventListener('click', () => {
-        simStep = Number(n.dataset.simStep);
-        renderSimulator();
-      });
-    });
-    document.getElementById('simNextBtn').addEventListener('click', () => {
-      const maxStep = simMode === 'follower' ? 3 : 4;
+    document.getElementById('igNextBtn').addEventListener('click', () => {
+      const maxStep = flowType === 'story' ? (visitorMode === 'follower' ? 2 : 3) : (visitorMode === 'follower' ? 3 : 4);
       simStep = simStep >= maxStep ? 1 : simStep + 1;
-      renderSimulator();
+      updatePlaygroundUI();
     });
-    document.getElementById('simModeNew').addEventListener('click', () => {
-      simMode = 'new';
-      simStep = 2;
-      document.getElementById('simModeNew').classList.add('active');
-      document.getElementById('simModeFollower').classList.remove('active');
-      renderSimulator();
+    document.getElementById('flowCommentBtn').addEventListener('click', () => {
+      flowType = 'comment'; simStep = 2;
+      document.getElementById('flowCommentBtn').classList.add('active');
+      document.getElementById('flowStoryBtn').classList.remove('active');
+      renderNodeStage(true); updatePlaygroundUI();
     });
-    document.getElementById('simModeFollower').addEventListener('click', () => {
-      simMode = 'follower';
-      simStep = 2;
-      document.getElementById('simModeFollower').classList.add('active');
-      document.getElementById('simModeNew').classList.remove('active');
-      renderSimulator();
+    document.getElementById('flowStoryBtn').addEventListener('click', () => {
+      flowType = 'story'; simStep = 2;
+      document.getElementById('flowStoryBtn').classList.add('active');
+      document.getElementById('flowCommentBtn').classList.remove('active');
+      renderNodeStage(true); updatePlaygroundUI();
     });
-    document.getElementById('simAutoPlayBtn').addEventListener('click', () => {
+    document.getElementById('visNewBtn').addEventListener('click', () => {
+      visitorMode = 'new'; simStep = 2;
+      document.getElementById('visNewBtn').classList.add('active');
+      document.getElementById('visFolBtn').classList.remove('active');
+      updatePlaygroundUI();
+    });
+    document.getElementById('visFolBtn').addEventListener('click', () => {
+      visitorMode = 'follower'; simStep = 2;
+      document.getElementById('visFolBtn').classList.add('active');
+      document.getElementById('visNewBtn').classList.remove('active');
+      updatePlaygroundUI();
+    });
+    document.getElementById('pgReplayBtn').addEventListener('click', () => {
       simStep = 1;
-      renderSimulator();
-      const maxStep = simMode === 'follower' ? 3 : 4;
+      updatePlaygroundUI();
+      const maxStep = flowType === 'story' ? (visitorMode === 'follower' ? 2 : 3) : (visitorMode === 'follower' ? 3 : 4);
       let s = 1;
       const iv = setInterval(() => {
         s++;
         if (s > maxStep) { clearInterval(iv); return; }
         simStep = s;
-        renderSimulator();
-      }, 950);
+        updatePlaygroundUI();
+      }, 900);
     });
 
-    // Interactive Demo #2: Live Traffic & Rate-Limit Simulator
-    function renderTrafficSim(val) {
-      currentLoad = Number(val);
-      const d = COPY[currentLang];
-      const pctEl = document.getElementById('tsPctVal');
-      const badge = document.getElementById('tsModeBadge');
-      const fill = document.getElementById('tsBarFill');
-      document.getElementById('tsSlider').value = currentLoad;
-      pctEl.textContent = `${currentLoad}%`;
-      fill.style.width = `${currentLoad}%`;
-
-      const isFull = currentLoad >= 95;
-      const isDmFirst = currentLoad >= 80 && currentLoad < 95;
-      const color = isFull ? '#fb7185' : (isDmFirst ? '#fbbf24' : '#34d399');
-      pctEl.style.color = color;
-      fill.style.background = color;
-      badge.style.color = color;
-      badge.style.background = isFull ? 'rgba(244,63,94,0.14)' : (isDmFirst ? 'rgba(245,158,11,0.14)' : 'rgba(16,185,129,0.14)');
-      badge.style.borderColor = color;
-      badge.textContent = isFull ? d.modeFullQ : (isDmFirst ? d.modeDmFirst : d.modeNormal);
-
-      const setLane = (id, stId, instant, label) => {
-        const el = document.getElementById(id);
-        el.classList.toggle('is-instant', instant);
-        el.classList.toggle('is-queued', !instant);
-        document.getElementById(stId).textContent = label;
-      };
-      setLane('lane1', 'l1St', !isFull, isFull ? d.stQueued : d.stInstant);
-      setLane('lane2', 'l2St', !isFull, isFull ? d.stQueued : d.stInstant);
-      setLane('lane3', 'l3St', !isFull && !isDmFirst, (isFull || isDmFirst) ? d.stDeferred : d.stInstant);
-      setLane('lane4', 'l4St', currentLoad < 50, currentLoad < 50 ? d.stInstant : d.stDeferred);
+    function renderFaq() {
+      const list = COPY[currentLang].faqs;
+      document.getElementById('faqGrid').innerHTML = list.map(([q, a], idx) => `
+        <details class="faq-item"${idx < 2 ? ' open' : ''}>
+          <summary>${q}</summary>
+          <div class="faq-body">${a}</div>
+        </details>
+      `).join('');
     }
-
-    document.getElementById('tsSlider').addEventListener('input', (e) => renderTrafficSim(e.target.value));
-    document.querySelectorAll('[data-load]').forEach(btn => {
-      btn.addEventListener('click', () => renderTrafficSim(btn.dataset.load));
-    });
 
     function setLang(lang) {
       currentLang = lang === 'ar' ? 'ar' : 'en';
@@ -1559,13 +1405,14 @@
         const k = el.getAttribute('data-i18n-html');
         if (d[k] !== undefined) el.innerHTML = d[k];
       });
-      document.getElementById('heroPromptCode').textContent = d.prompt;
-      renderSimulator();
-      renderTrafficSim(currentLoad);
+      renderFaq();
+      renderNodeStage(false);
+      updatePlaygroundUI();
     }
 
     document.getElementById('btnLangEn').addEventListener('click', () => setLang('en'));
     document.getElementById('btnLangAr').addEventListener('click', () => setLang('ar'));
+    window.addEventListener('resize', () => drawWires());
 
     setLang('en');
   </script>
