@@ -1105,7 +1105,7 @@ function getMetaAppForAccount(db, acc) {
   return getMetaAppByKey(db, acc?.metaAppKey || 'primary');
 }
 
-async function sendMetaCommentReply(env, { graphVersion, platform, accessToken, commentId, message, accountId = '', metaAppKey = 'primary', accountMaxPerHour = 700, tokenType = 'page', bypassGate = false, budget = null }) {
+async function sendMetaCommentReply(env, { graphVersion, platform, accessToken, commentId, message, accountId = '', metaAppKey = 'primary', accountMaxPerHour = 700, tokenType = 'page', bypassGate = false, forcePersistApp = false, budget = null }) {
   const ep = platform === 'facebook' ? `${commentId}/comments` : `${commentId}/replies`;
   return metaApiFetch(env, {
     url: `https://graph.facebook.com/${graphVersion || 'v21.0'}/${ep}`,
@@ -1119,6 +1119,7 @@ async function sendMetaCommentReply(env, { graphVersion, platform, accessToken, 
     accountMaxPerHour,
     tokenType,
     bypassGate,
+    forcePersistApp,
     budget
   });
 }
@@ -1276,6 +1277,7 @@ async function sendMetaPrivateReply(env, {
   accountMaxPerHour = 700,
   kind = null,
   bypassGate = false,
+  forcePersistApp = false,
   budget = null
 }) {
   const ver = graphVersion || 'v21.0';
@@ -1356,6 +1358,7 @@ async function sendMetaPrivateReply(env, {
       accountMaxPerHour,
       tokenType,
       bypassGate,
+      forcePersistApp,
       budget
     });
 
@@ -1545,11 +1548,12 @@ async function deliverCommentItem(env, db, item, opts = {}) {
     }
   }
 
+  const isProbeCall = !!(gate.isHotProbe || gate.isSoftProbe);
   const isDeferredBackfillOnly = dmDone && !publicReplyDone && !!item.publicReplyText;
   const deferPublicReplyNow = !publicReplyDone && !!item.publicReplyText && (
     isDeferredBackfillOnly
       ? (worstPct >= META_POLICY.softPacePct)
-      : (worstPct >= META_POLICY.throttlePct)
+      : (worstPct >= META_POLICY.throttlePct || (gate.isSoftProbe && !dmDone && !!item.dmPayload))
   );
 
   if (isDeferredBackfillOnly && deferPublicReplyNow) {
@@ -1589,6 +1593,7 @@ async function deliverCommentItem(env, db, item, opts = {}) {
         accountMaxPerHour: maxHr,
         tokenType: acc.tokenType || 'page',
         bypassGate: true,
+        forcePersistApp: isProbeCall,
         budget
       });
       publicReplyDone = true;
@@ -1788,6 +1793,7 @@ async function deliverCommentItem(env, db, item, opts = {}) {
         accountMaxPerHour: maxHr,
         kind: isDirectDmJob ? (resolvedDmPayload.dmKind || 'dm_story_reply') : 'private_reply',
         bypassGate: !step1HighUsage,
+        forcePersistApp: isProbeCall,
         budget
       });
       if (resolvedDmPayload.stageLabel) item.dmPayload.stageLabel = resolvedDmPayload.stageLabel;

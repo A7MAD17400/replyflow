@@ -215,15 +215,19 @@ export async function checkRateGate(env, { accountId = '', metaAppKey = 'primary
 
   const appMaxPct = appState ? Math.max(Number(appState.call_count_pct || 0), Number(appState.cpu_pct || 0), Number(appState.total_time_pct || 0)) : 0;
   const accMaxPct = accState ? Math.max(Number(accState.call_count_pct || 0), Number(accState.cpu_pct || 0), Number(accState.total_time_pct || 0)) : 0;
+  const SOFT_PROBE_DELAY_MS = 15 * 60 * 1000; // After 15m of silence, allow 1 single gentle P3/P4 probe to read fresh Meta headers
   const HOT_PROBE_WINDOW_MS = 60 * 60 * 1000; // Meta's 60-min rolling window; after 60m of silence, pressure has fully cooled to 0%
-  const appHotRecent = !!(appState && (now - Number(appState.updated_at || 0)) < HOT_PROBE_WINDOW_MS);
-  const accHotRecent = !!(accState && (now - Number(accState.updated_at || 0)) < HOT_PROBE_WINDOW_MS);
-  const appWasBlockedAndExpired = appHotRecent && Number(appState.blocked_until || 0) <= now && Number(appState.backoff_level || 0) > 0;
-  const accWasBlockedAndExpired = accHotRecent && Number(accState.blocked_until || 0) <= now && Number(accState.backoff_level || 0) > 0;
-  const freshApp = (!appWasBlockedAndExpired && appState && (now - Number(appState.updated_at || 0)) < 15 * 60 * 1000) ? appMaxPct : 0;
-  const freshAcc = (!accWasBlockedAndExpired && accState && (now - Number(accState.updated_at || 0)) < 15 * 60 * 1000) ? accMaxPct : 0;
-  const probingHot = (appWasBlockedAndExpired && appMaxPct >= META_POLICY.hardPausePct) || (accWasBlockedAndExpired && accMaxPct >= META_POLICY.hardPausePct);
-  const worstPct = Math.max(freshApp, freshAcc, probingHot ? META_POLICY.throttlePct : 0);
+  const appAgeMs = appState ? (now - Number(appState.updated_at || 0)) : HOT_PROBE_WINDOW_MS;
+  const accAgeMs = accState ? (now - Number(accState.updated_at || 0)) : HOT_PROBE_WINDOW_MS;
+  const appExpiredHot = !!(appState && appAgeMs < HOT_PROBE_WINDOW_MS && Number(appState.blocked_until || 0) <= now && Number(appState.backoff_level || 0) > 0 && appMaxPct >= META_POLICY.hardPausePct);
+  const accExpiredHot = !!(accState && accAgeMs < HOT_PROBE_WINDOW_MS && Number(accState.blocked_until || 0) <= now && Number(accState.backoff_level || 0) > 0 && accMaxPct >= META_POLICY.hardPausePct);
+  const appWasBlockedAndExpired = !!(appState && appAgeMs < HOT_PROBE_WINDOW_MS && Number(appState.blocked_until || 0) <= now && Number(appState.backoff_level || 0) > 0);
+  const accWasBlockedAndExpired = !!(accState && accAgeMs < HOT_PROBE_WINDOW_MS && Number(accState.blocked_until || 0) <= now && Number(accState.backoff_level || 0) > 0);
+  const freshApp = (!appWasBlockedAndExpired && appState && appAgeMs < 15 * 60 * 1000) ? appMaxPct : 0;
+  const freshAcc = (!accWasBlockedAndExpired && accState && accAgeMs < 15 * 60 * 1000) ? accMaxPct : 0;
+  const isHotProbe = (appExpiredHot && appAgeMs < SOFT_PROBE_DELAY_MS) || (accExpiredHot && accAgeMs < SOFT_PROBE_DELAY_MS);
+  const isSoftProbe = !isHotProbe && ((appExpiredHot && appAgeMs >= SOFT_PROBE_DELAY_MS) || (accExpiredHot && accAgeMs >= SOFT_PROBE_DELAY_MS));
+  const worstPct = Math.max(freshApp, freshAcc, isHotProbe ? META_POLICY.throttlePct : 0);
 
   // 1. Check active App-Level Hard Block
   if (appState && Number(appState.blocked_until || 0) > now) {
@@ -277,13 +281,13 @@ export async function checkRateGate(env, { accountId = '', metaAppKey = 'primary
   }
 
   if (worstPct >= META_POLICY.throttlePct || (tokenType === 'user' && total1h >= 160)) {
-    return { allowed: true, mode: 'throttle', retryAfterMs: 0, reason: `أولوية الخاص (${Math.round(worstPct)}%)`, appState, accState, worstPct, counts: { total1h, priv1h } };
+    return { allowed: true, mode: 'throttle', retryAfterMs: 0, reason: `أولوية الخاص (${Math.round(worstPct)}%)`, appState, accState, worstPct, isHotProbe, isSoftProbe, counts: { total1h, priv1h } };
   }
   if (worstPct >= META_POLICY.softPacePct) {
-    return { allowed: true, mode: 'soft_pace', retryAfterMs: 0, reason: '', appState, accState, worstPct, counts: { total1h, priv1h } };
+    return { allowed: true, mode: 'soft_pace', retryAfterMs: 0, reason: '', appState, accState, worstPct, isHotProbe, isSoftProbe, counts: { total1h, priv1h } };
   }
 
-  return { allowed: true, mode: 'normal', retryAfterMs: 0, reason: '', appState, accState, worstPct, counts: { total1h, priv1h } };
+  return { allowed: true, mode: isSoftProbe ? 'soft_probe' : 'normal', retryAfterMs: 0, reason: '', appState, accState, worstPct, isHotProbe, isSoftProbe, counts: { total1h, priv1h } };
 }
 
 /**
@@ -291,7 +295,7 @@ export async function checkRateGate(env, { accountId = '', metaAppKey = 'primary
  * Optimized to ZERO extra SELECT queries (uses atomic SQLite ON CONFLICT arithmetic)
  * and batches daily metrics into invocation budget to stay well under D1 Free 50-query cap!
  */
-async function persistMetaTelemetry(env, { accountId, metaAppKey = 'primary', endpoint, kind, status, ok, parsedHeaders, errorInfo }, budget = null) {
+async function persistMetaTelemetry(env, { accountId, metaAppKey = 'primary', endpoint, kind, status, ok, parsedHeaders, errorInfo, forcePersistApp = false }, budget = null) {
   if (!env?.DB) return;
   const now = Date.now();
   const appScope = normalizeAppScope(metaAppKey);
@@ -306,15 +310,18 @@ async function persistMetaTelemetry(env, { accountId, metaAppKey = 'primary', en
   );
 
   // 2. Update App-Level Rate Limit State for THIS specific Meta App (isolated per Meta App!)
-  // Optimization: skip redundant app-state write on routine comment_reply when usage < 60% (private_reply persists it 0.5s later!)
+  // Optimization: skip redundant app-state write on routine comment_reply when usage < 60% (unless probing to clear post-pause backoff!)
   const au = parsedHeaders?.appUsage || null;
   const isAppErr = !!(errorInfo?.isRateLimit && errorInfo.scopeKind === 'app');
   const shouldPersistApp = isAppErr
+    || forcePersistApp
     || (kind === 'comment_reply'
       ? (au && au.maxPct >= 60)
       : (au && (au.maxPct >= 1 || kind === 'private_reply' || kind === 'probe')));
   if (shouldPersistApp) {
-    const effAu = au || { call_count: 100, total_cputime: 0, total_time: 0, maxPct: 100 };
+    const effAu = au || (isAppErr
+      ? { call_count: 100, total_cputime: 0, total_time: 0, maxPct: 100 }
+      : { call_count: 0, total_cputime: 0, total_time: 0, maxPct: 0 });
     const isAppBlock = isAppErr || effAu.maxPct >= META_POLICY.hardPausePct;
     // Smart Never-Hit-100% Cooldown:
     // - 95%-97%: pause at least 5 min so Meta's rolling 60m window cools before 1 gentle probe
@@ -431,6 +438,7 @@ export async function metaApiFetch(env, {
   accountMaxPerHour = 700,
   tokenType = 'page',
   bypassGate = false,
+  forcePersistApp = false,
   budget = null
 }) {
   if (budget && !budget.canFetch(1)) {
@@ -476,7 +484,7 @@ export async function metaApiFetch(env, {
     const errInfo = classifyMetaError(res.status, data?.error || {}, parsedHeaders);
     await persistMetaTelemetry(env, {
       accountId, metaAppKey, endpoint, kind, status: res.status, ok: false,
-      parsedHeaders, errorInfo: errInfo
+      parsedHeaders, errorInfo: errInfo, forcePersistApp
     }, budget);
 
     const err = new Error(errInfo.message);
@@ -497,7 +505,7 @@ export async function metaApiFetch(env, {
 
   await persistMetaTelemetry(env, {
     accountId, metaAppKey, endpoint, kind, status: res.status, ok: true,
-    parsedHeaders, errorInfo: null
+    parsedHeaders, errorInfo: null, forcePersistApp
   }, budget);
 
   return {
@@ -527,12 +535,16 @@ export async function getBlockedScopes(env, accounts = [], budget = null) {
   const blockedAccountIds = new Set();
   const probingAccountIds = new Set();
 
+  const SOFT_PROBE_DELAY_MS = 15 * 60 * 1000;
   const HOT_PROBE_WINDOW_MS = 60 * 60 * 1000;
-  const isProbingHot = (st) => {
-    if (!st) return false;
-    if ((now - Number(st.updated_at || 0)) >= HOT_PROBE_WINDOW_MS) return false;
+  const getProbeStage = (st) => {
+    if (!st) return 'none';
+    const ageMs = now - Number(st.updated_at || 0);
+    if (ageMs >= HOT_PROBE_WINDOW_MS) return 'none';
     const rawPct = Math.max(Number(st.call_count_pct || 0), Number(st.cpu_pct || 0), Number(st.total_time_pct || 0));
-    return Number(st.blocked_until || 0) <= now && Number(st.backoff_level || 0) > 0 && rawPct >= META_POLICY.hardPausePct;
+    const expiredHot = Number(st.blocked_until || 0) <= now && Number(st.backoff_level || 0) > 0 && rawPct >= META_POLICY.hardPausePct;
+    if (!expiredHot) return 'none';
+    return ageMs < SOFT_PROBE_DELAY_MS ? 'hot' : 'soft';
   };
 
   const getFreshPct = (st) => {
@@ -565,8 +577,11 @@ export async function getBlockedScopes(env, accounts = [], budget = null) {
     const accSt = stateByScope.get(`account:${acc.id}`);
     const appPct = getFreshPct(appSt);
     const accPct = getFreshPct(accSt);
-    const hotProbe = isProbingHot(appSt) || isProbingHot(accSt);
-    if (hotProbe) probingAccountIds.add(acc.id);
+    const appStage = getProbeStage(appSt);
+    const accStage = getProbeStage(accSt);
+    const hotProbe = appStage === 'hot' || accStage === 'hot';
+    const softProbe = !hotProbe && (appStage === 'soft' || accStage === 'soft');
+    if (hotProbe || softProbe) probingAccountIds.add(acc.id);
     const worstPct = Math.max(appPct, accPct, hotProbe ? META_POLICY.throttlePct : 0);
     if (worstPct >= META_POLICY.softPacePct) {
       maxPriorityByAccount[acc.id] = 2; // Skip claiming Priority 3 & 4 until < 65% (also during post-95% single-job probe!)

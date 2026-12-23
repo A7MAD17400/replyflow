@@ -1697,4 +1697,53 @@ await runTest('24. Post-60m Cooldown Expiry Unlocks Lonely Priority-3 Deferred R
   return { lonelyP3Drained: true, deadlockPrevented: true };
 });
 
-console.log('\n🎉 ALL 24 ISOLATED STRESS, MULTI-APP, STORY REPLY, ECO MODE, DM-FIRST, PRIORITY, POSTBACK, BUTTON GUARD, TEMPLATE, NESTED-REPLY, FOLLOW-CAP, BACKUP, TOKEN-190, BYPASS, NEVER-100% & POST-60M-UNLOCK TESTS PASSED!');
+// SCENARIO 25: 15-Minute Smart Single-Probe Unlock (1 P3 Probe -> Refreshes Header -> Unlocks Rest Immediately!)
+await runTest('25. 15-Minute Smart Single-Probe Unlock (1 P3 Probe -> Unlocks Queue in 15m)', async (mock) => {
+  const { env, dbMock } = await seedEnv();
+  const now = Date.now();
+  const sixteenMinAgo = now - 16 * 60 * 1000;
+
+  // App paused at 98% 16 minutes ago (cooldown expired, backoff_level=1, zero P1/P2 jobs)
+  await dbMock.prepare(
+    `INSERT OR REPLACE INTO rate_limit_state
+      (scope, call_count_pct, cpu_pct, total_time_pct, estimated_regain_min, blocked_until, block_reason, backoff_level, last_header_json, updated_at)
+     VALUES ('app', 98, 0, 98, 0, ?, 'App usage 98%', 1, '{}', ?)`
+  ).bind(sixteenMinAgo + 600000, sixteenMinAgo).run();
+
+  // Seed 3 Priority-3 deferred public replies
+  for (const id of ['q_p3_s1', 'q_p3_s2', 'q_p3_s3']) {
+    await dbMock.prepare(
+      `INSERT INTO delivery_queue (id, comment_id, account_id, automation_id, automation_name, post_id, username, comment_text, comment_created_at, public_reply_text, dm_payload_json, status, priority, public_reply_done, dm_done, retries, next_run_at, lease_until, lease_owner, last_error, created_at, updated_at)
+       VALUES (?, ?, 'acc_a', 'auto_a', 'Demo', 'reel_1', 'fan_soft', 'test', ?, 'Public reply', NULL, 'pending', 3, 0, 1, 0, ?, 0, '', 'deferred', ?, ?)`
+    ).bind(id, `cmt_${id}`, sixteenMinAgo, sixteenMinAgo + 300000, sixteenMinAgo, sixteenMinAgo).run();
+  }
+
+  const origFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ id: `rep_${calls}` }), {
+      status: 200,
+      headers: {
+        'content-type': 'application/json',
+        'x-app-usage': JSON.stringify({ call_count: 35, total_cputime: 10, total_time: 30 })
+      }
+    });
+  };
+
+  // Tick 1 (at 16m): MUST send EXACTLY 1 single probe job (never all 3!) and refresh rate_limit_state to 35% & backoff_level=0
+  await runCron(env);
+  assert.equal(calls, 1, '15-min soft probe MUST send ONLY 1 single Priority-3 probe call first!');
+  const stMid = await dbMock.prepare("SELECT call_count_pct, backoff_level FROM rate_limit_state WHERE scope = 'app'").first();
+  assert.equal(Number(stMid.call_count_pct), 35, 'Soft probe MUST persist fresh Meta header (35%) even on comment_reply!');
+  assert.equal(Number(stMid.backoff_level), 0, 'Soft probe returning 35% MUST clear backoff_level to 0!');
+
+  // Tick 2 (next Cron tick, 2 min later): Remaining 2 Priority-3 jobs MUST drain together immediately!
+  await runCron(env);
+  globalThis.fetch = origFetch;
+  assert.equal(calls, 3, 'Once soft probe confirmed 35% (<65%), remaining Priority-3 jobs MUST unlock immediately on next tick!');
+
+  return { singleProbeVerified: true, headerRefreshedTo35: true, remainingUnlockedNextTick: true };
+});
+
+console.log('\n🎉 ALL 25 ISOLATED STRESS, MULTI-APP, STORY REPLY, ECO MODE, DM-FIRST, PRIORITY, POSTBACK, BUTTON GUARD, TEMPLATE, NESTED-REPLY, FOLLOW-CAP, BACKUP, TOKEN-190, BYPASS, NEVER-100%, POST-60M-UNLOCK & 15M-SMART-PROBE TESTS PASSED!');
