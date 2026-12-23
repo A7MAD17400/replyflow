@@ -13,6 +13,18 @@ Your job is to deploy a **100% private, free 24/7 instance of ReplyFlow** on the
 
 ---
 
+## Phase 0: Get the Code (If Not Already Inside the Repo Folder)
+
+Check if `wrangler.example.jsonc` and `src/worker.js` exist in the current workspace.
+- If **NOT**, clone the repository first and `cd` into it:
+  ```bash
+  git clone https://github.com/A7MAD17400/replyflow.git
+  cd replyflow
+  ```
+  *(If `git` is not installed, download and extract `https://github.com/A7MAD17400/replyflow/archive/refs/heads/main.zip`.)*
+
+---
+
 ## Phase 1: Check Tools & Log in to Cloudflare
 
 1. Check Node.js (`node -v`). If Node.js is missing, guide the user to install Node.js LTS from `https://nodejs.org/` and resume once installed.
