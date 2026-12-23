@@ -1843,44 +1843,6 @@
     document.getElementById('btnLangAr').addEventListener('click', () => setLang('ar'));
     window.addEventListener('resize', () => drawWires());
 
-    // Buttery smooth momentum wheel scroll (respects reduced-motion & inner scrollable areas)
-    (function initSmoothScroll() {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      let targetY = window.scrollY;
-      let currentY = window.scrollY;
-      let rafId = null;
-
-      function tick() {
-        const diff = targetY - currentY;
-        if (Math.abs(diff) < 0.45) {
-          currentY = targetY;
-          window.scrollTo(0, currentY);
-          rafId = null;
-          return;
-        }
-        currentY += diff * 0.13;
-        window.scrollTo(0, currentY);
-        rafId = requestAnimationFrame(tick);
-      }
-
-      window.addEventListener('wheel', (e) => {
-        if (e.ctrlKey || e.metaKey) return;
-        if (e.target && e.target.closest && e.target.closest('.chat-feed')) return;
-        e.preventDefault();
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        if (!rafId) currentY = window.scrollY;
-        targetY = Math.min(maxScroll, Math.max(0, (rafId ? targetY : window.scrollY) + e.deltaY * 0.95));
-        if (!rafId) rafId = requestAnimationFrame(tick);
-      }, { passive: false });
-
-      window.addEventListener('scroll', () => {
-        if (!rafId) {
-          currentY = window.scrollY;
-          targetY = window.scrollY;
-        }
-      }, { passive: true });
-    })();
-
     setLang('en');
   </script>
 </body>
