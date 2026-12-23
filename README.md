@@ -1,122 +1,86 @@
-# ⚡ ReplyFlow — Free Self-Hosted Instagram & Facebook Automation
+# ⚡ ReplyFlow — Free Instagram & Facebook Auto-DM (24/7)
 
-**Comment-to-DM · Story Reply Automation · Smart Follow Check · Visual Flow Builder · 24/7 on Cloudflare Free Plan ($0/mo)**
+**Comment-to-DM · Story Reply Automation · Smart Follow Check · Visual Flow Builder · `$0/month` on Cloudflare Free**
 
-> 🌍 **Bilingual UI:** Defaults to **English (LTR)** with 1-click **Arabic (RTL)** switching in Settings or right inside the First-Run Visual Guide.  
-> 🇸🇦 **للنسخة العربية:** انزل لأسفل الصفحة لشرح التثبيت والتشغيل الكامل بالعربي، أو افتح ملف [AI_SETUP.md](./AI_SETUP.md) للتشغيل التلقائي بالذكاء الاصطناعي في دقائق.
+> ✨ **No coding needed!** Download this folder, hand it to any AI assistant, and your own 24/7 site will be live in **5 minutes** — completely free and 100% private on your own Cloudflare account.
 
 ---
 
-## ✨ Why ReplyFlow?
+## 🇸🇦 التشغيل في 3 خطوات بسيطة (بالذكاء الاصطناعي — بدون أي برمجة!)
+
+1. **حمّل المشروع:** اضغط على الزر الأخضر فوق **`<> Code`** ثم **`Download ZIP`** وفك الضغط.
+2. **افتح المجلد** في أي مساعد ذكاء اصطناعي عندك (**Antigravity** أو **Cursor** أو **Claude Code** أو **Codex**).
+3. **انسخ الجملة دي وابعتها للذكاء الاصطناعي:**
 
 ```text
-Instagram Comment / Story Reply
-        │
-        ▼
-⚡ ReplyFlow on Cloudflare Workers (24/7 · $0/mo Free Tier)
-        │
-        ├──► 💬 Randomized Public Comment Reply (Anti-Spam)
-        ├──► 👋 Opening DM (START Button — opens 24h Meta window)
-        ├──► 🫡 Live Smart Follow Check (Followers skip · Non-followers tap Follow)
-        └──► 📩 Link DM (640-char long bubble OR Title+Subtitle card + URL buttons)
-                  │
-                  └──► 🛡️ Smart Traffic Protection (0–79% Normal → 80–94% DM-First → 95%+ Safe Queue)
+اقرأ ملف AI_SETUP.md وظبّط لي ReplyFlow وارفعه على حسابي المجاني في Cloudflare خطوة بخطوة، وبعدها اشرحلي بالعربي ببساطة إزاي أربط حساب إنستجرام.
 ```
 
-### Key Features
-- **Visual Floating-Node Flow Builder:** Drag, connect, zoom, and live-preview Instagram chat bubbles & cards — just like ManyChat, with zero monthly fees.
-- **Comments + Instagram Story Replies:** Automate Reels, Posts, Carousels, Next/Trial Reels, and Live Instagram Stories (all active stories or a specific story).
-- **Real-Time Smart Follow Gate:** Checks live follow status via Meta API — existing followers receive the link immediately; non-followers get a Profile + "I Followed" button with anti-spam retry protection.
-- **Smart Traffic Protection & 4-Priority Durable Queue:**
-  - `0–79%` **Normal:** Comment reply + DM immediately.
-  - `80–94%` **DM-First:** Sends DMs immediately and defers public comment replies until pressure drops below `65%`.
-  - `95%+` **Full Safe Queue:** Saves every incoming event in Cloudflare D1 and drains automatically via a 2-minute Cron job in strict oldest-first priority order (`P1: Waiting DMs/Stories → P2: New Commenters → P3: Deferred Replies → P4: Repeats`).
-  - Automatic polite delay apology appended inside the same DM (`0` extra Meta API calls) if any user waits over 2 minutes.
-- **Multi-Account & Multi-Meta-App Isolation:** Connect multiple Instagram & Facebook accounts, and optionally isolate separate brands on dedicated Meta Apps so rate limits never cross-impact.
-- **Built-In Interactive Visual Tutorial:** Automatically walks new users through connecting Meta, building their first flow, and understanding rate-limit protection (re-openable anytime from the sidebar).
-- **100% Free & Private:** Zero external dependencies, runs entirely on your own Cloudflare Workers + D1 Free Plan (`$0/mo`), with optional Dashboard PIN Lock and Telegram token-expiry alerts.
+> 🎯 المساعد هيعمل لك قاعدة البيانات، ويظبّط الإعدادات، ويرفع لك موقعك الخاص شغّال 24 ساعة مجانًا — وأول ما تفتح الموقع هيظهرلك **دليل مرئي تفاعلي** (وتقدر تحوّل الواجهة للعربي بضغطة زر واحدة من فوق الدليل!).
 
 ---
 
-## 🚀 Quick Start (Choose Your Method)
+## 🇬🇧 3-Step Setup with AI (Zero Coding Required!)
 
-### Option 1: Automatic 5-Minute Setup with AI (Easiest for Non-Developers!)
-1. Download or clone this repository.
-2. Open the folder in your AI coding assistant (e.g. **Antigravity**, **Cursor**, **Claude Code**, **Codex**).
-3. Tell it:
-   > **"Read `AI_SETUP.md` and set up & deploy ReplyFlow to my Cloudflare account step by step."**
-4. Your AI assistant will automatically create your Cloudflare D1 database & KV namespace, configure `wrangler.jsonc`, deploy your live 24/7 Worker URL, and hand you the exact 3 URLs to paste into Meta!
+1. **Download:** Click the green **`<> Code`** button above → **`Download ZIP`** and extract the folder.
+2. **Open the folder** in any AI assistant (**Antigravity**, **Cursor**, **Claude Code**, **Codex**, etc.).
+3. **Copy & send this single prompt:**
+
+```text
+Read AI_SETUP.md and set up & deploy ReplyFlow to my free Cloudflare account step by step, then walk me through connecting my Instagram account.
+```
+
+> 🎯 Your AI assistant will create your free Cloudflare database, configure everything, deploy your private 24/7 URL, and guide you through connecting Instagram. On first visit, an **Interactive Visual Guide** opens automatically!
 
 ---
 
-### Option 2: Manual Setup (5 Minutes)
+## ✨ What's Included?
 
-#### Prerequisites
+- **Visual Flow Builder:** Drag & connect floating nodes (`Comment / Story → Public Reply → Opening DM (START) → Live Follow Check → Send Link DM`) with live Instagram chat preview.
+- **Comments + Instagram Stories:** Works on Reels, Posts, Carousels, Next/Trial Reels, and Live Instagram Stories.
+- **Real-Time Follow Check:** Existing followers get the link right away; non-followers get a Profile + "I Followed" button.
+- **Smart Meta Rate-Limit Protection:** Automatically shifts across `0–79% Normal`, `80–94% DM-First`, and `95%+ Safe Queue` with 4 priority lanes so viral Reels never lose a single DM.
+- **Bilingual (English + العربية):** Defaults to English (LTR) with 1-click Arabic (RTL) switching in the Welcome Guide or Settings.
+- **100% Free & Private:** Runs on your own Cloudflare Workers + D1 Free Plan (`$0/mo`) — zero shared servers, zero monthly fees.
+
+---
+
+<details>
+<summary><b>🛠️ Manual Setup (For Developers — Click to Expand)</b></summary>
+
+### Prerequisites
 - [Node.js 22+](https://nodejs.org/)
-- A free [Cloudflare](https://dash.cloudflare.com/) account
-- An Instagram **Professional** account (Creator or Business) linked to a Facebook Page
+- Free [Cloudflare](https://dash.cloudflare.com/) account
+- Instagram **Professional** account (Creator or Business) linked to a Facebook Page
 
-#### 1. Clone & Log in to Cloudflare
+### Commands
 ```bash
 git clone <YOUR_REPO_URL>
 cd replyflow
 npx wrangler login
-```
-
-#### 2. Create Your Free D1 Database & KV Namespace
-```bash
 npx wrangler d1 create replyflow-db
 npx wrangler kv namespace create STATE_KV
 ```
-Copy `wrangler.example.jsonc` to `wrangler.jsonc` and paste your newly created `database_id` and KV `id`:
-```bash
-cp wrangler.example.jsonc wrangler.jsonc
-```
-*(Database tables are created automatically on the very first request — no manual SQL needed!)*
-
-#### 3. Deploy 24/7 to Cloudflare Workers
+Copy `wrangler.example.jsonc` → `wrangler.jsonc`, paste your `database_id` and KV `id`, then deploy:
 ```bash
 npx wrangler deploy
 ```
-Cloudflare will print your live URL, e.g.:  
-`https://replyflow.<your-subdomain>.workers.dev`
+*(All database tables are created automatically on the very first request!)*
 
-#### 4. Connect Your Meta App (One-Time Setup)
-1. Open your live ReplyFlow URL — the built-in **Visual Guide** will open automatically with your exact copy-ready URLs!
-2. Go to [developers.facebook.com](https://developers.facebook.com/) → **Create App** (Business type) → add **Instagram** and **Webhooks**.
-3. Configure these 3 values (copy directly from the Visual Guide or **Settings → Server & Backup**):
-   - **OAuth Redirect URI:** `https://<your-worker-url>/auth/meta/callback`
-   - **Webhook Callback URL:** `https://<your-worker-url>/webhook`
-   - **Verify Token:** `replyflow_verify_2026` *(or your custom token)*
-4. Subscribe Webhooks to **`comments`** and **`messages`**.
-5. In ReplyFlow → **Settings → Server & Backup**, save your **Meta App ID** and **Meta App Secret**.
-6. Go to **Settings → Accounts** → click **Connect Instagram** (or **Connect Facebook**) and authorize your account. You're live! 🎉
+### Meta App URLs (One-Time Setup)
+Open your deployed URL — the built-in **Visual Guide** shows your exact copy-ready URLs:
+- **OAuth Redirect URI:** `https://<your-worker-url>/auth/meta/callback`
+- **Webhook Callback URL:** `https://<your-worker-url>/webhook`
+- **Verify Token:** `replyflow_verify_2026`
 
----
-
-## 🧪 Run Automated Tests
-
-ReplyFlow includes **23 automated stress & integration tests** covering 5,000-comment viral surges, multi-account isolation, Story replies, Follow Gate live checks, 4-priority queue ordering, button spam guards, nested reply filtering, and backup secret preservation:
-
+### Run Automated Tests (23 Tests)
 ```bash
 npm test
 ```
 
----
-
-## 🇸🇦 النسخة العربية — شرح التشغيل السريع
-
-**ReplyFlow** هو تطبيق ويب مجاني 100% ومفتوح المصدر للرد التلقائي على كومنتات إنستجرام وفيسبوك وردود الستوري وإرسال اللينك في الخاص بعد **فحص الفولو الحقيقي** — يعمل 24 ساعة في اليوم على خطة **Cloudflare Workers المجانية (0 دولار/شهر)** حتى لو جهازك مقفول.
-
-### أسهل طريقة للتشغيل (عن طريق الذكاء الاصطناعي في 5 دقائق):
-1. حمّل ملفات المشروع من جيت هاب.
-2. افتح المجلد في أي مساعد ذكاء اصطناعي (مثل Antigravity أو Cursor أو Claude أو Codex).
-3. ابعت له الجملة دي بس:
-   > **«اقرأ ملف `AI_SETUP.md` وظبّط لي البرنامج وارفعه على حسابي في Cloudflare خطوة بخطوة»**
-4. المساعد هيعمل لك قاعدة البيانات، ويظبط ملف الإعدادات، ويرفع الموقع على رابطك الخاص، ويديك الـ 3 روابط اللي هتحطهم في تطبيق ميتا، وأول ما تفتح الموقع هيظهرلك **الدليل المرئي التفاعلي** (وتقدر تحول الواجهة للعربي بضغطة واحدة من فوق الدليل أو من الإعدادات).
+</details>
 
 ---
 
 ## 📄 License
-
 MIT License — free for personal and commercial self-hosted use. See [LICENSE](./LICENSE).
