@@ -44,7 +44,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #08080c;
@@ -68,7 +68,25 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; background: var(--bg); }
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.16) #08080c;
+    }
+    /* Integrated Dark Floating Page Scrollbar */
+    ::-webkit-scrollbar { width: 9px; height: 9px; }
+    ::-webkit-scrollbar-track { background: #08080c; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.13);
+      border-radius: 999px;
+      border: 2px solid #08080c;
+      transition: background 0.2s;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(167, 139, 250, 0.42); }
+    ::-webkit-scrollbar-thumb:active { background: rgba(167, 139, 250, 0.68); }
+    ::-webkit-scrollbar-corner { background: #08080c; }
+
     body {
       margin: 0;
       background:
@@ -76,17 +94,19 @@
         radial-gradient(560px 320px at 82% -60px, rgba(221, 42, 123, 0.09), transparent 64%),
         var(--bg);
       color: var(--text);
-      font-family: 'Plus Jakarta Sans', 'Alexandria', system-ui, -apple-system, sans-serif;
+      font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
       font-size: 15px;
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
 
-    /* Crisp Arabic RTL Typography */
+    /* Ultra-Crisp Arabic RTL Typography (IBM Plex Sans Arabic) */
     html[dir="rtl"] body {
-      font-family: 'Alexandria', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      font-family: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      font-size: 15.5px;
       letter-spacing: 0;
+      color: #f8f9fc;
     }
     html[dir="rtl"] h1,
     html[dir="rtl"] h2,
@@ -98,13 +118,45 @@
       text-transform: none !important;
     }
     html[dir="rtl"] .hero h1 {
-      font-size: clamp(30px, 4.3vw, 50px);
-      line-height: 1.44;
+      max-width: 760px;
+      font-size: clamp(32px, 4.4vw, 52px);
+      font-weight: 700;
+      line-height: 1.38;
+    }
+    html[dir="rtl"] .hero h1 .muted-accent {
+      color: #c8cddb;
+      font-weight: 600;
+    }
+    html[dir="rtl"] .hero-lead {
+      max-width: 620px;
+      font-size: 17px;
+      color: #c1c7d6;
+      line-height: 1.85;
     }
     html[dir="rtl"] .section-head h2,
-    html[dir="rtl"] .cta-panel h2 { line-height: 1.44; }
-    html[dir="rtl"] p,
-    html[dir="rtl"] .faq-answer { line-height: 1.85; }
+    html[dir="rtl"] .cta-panel h2 {
+      font-weight: 700;
+      line-height: 1.38;
+    }
+    html[dir="rtl"] .section-head p,
+    html[dir="rtl"] .step-col p,
+    html[dir="rtl"] .surge-info p,
+    html[dir="rtl"] .faq-answer,
+    html[dir="rtl"] .cta-panel p {
+      color: #bcc2d2;
+      font-size: 15px;
+      line-height: 1.88;
+    }
+    html[dir="rtl"] .metric-sub {
+      color: #9ba3b8;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    html[dir="rtl"] .node-title { font-size: 13.5px; }
+    html[dir="rtl"] .node-sub { font-size: 11.8px; color: #b7bfd1; line-height: 1.55; }
+    html[dir="rtl"] .faq-item summary { font-size: 16px; font-weight: 600; }
+    html[dir="rtl"] .prompt-code { font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 13.5px; color: #d1d6e3; }
+    section[id], div[id="studio"] { scroll-margin-top: 84px; }
 
     a { color: inherit; text-decoration: none; }
     button { font-family: inherit; }
@@ -1115,22 +1167,22 @@
 
         <div class="metrics-band">
           <div class="metric-cell">
-            <span class="metric-val">Unlimited</span>
+            <span class="metric-val" data-i18n="m1v">Unlimited</span>
             <span class="metric-lbl" data-i18n="m1l">Automations</span>
             <span class="metric-sub" data-i18n="m1s">Instagram Reels, Posts, Stories &amp; Facebook Pages.</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-val">~650/day</span>
+            <span class="metric-val" data-i18n="m2v">~650/day</span>
             <span class="metric-lbl" data-i18n="m2l">People per free Meta App</span>
             <span class="metric-sub" data-i18n="m2s">~28 full Follow-Check users/hr. Add a 2nd app for ~1,300+/day.</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-val">24 / 7</span>
+            <span class="metric-val" data-i18n="m3v">24 / 7</span>
             <span class="metric-lbl" data-i18n="m3l">Always running</span>
             <span class="metric-sub" data-i18n="m3s">Replies automatically even when your PC and phone are off.</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-val">0 lost</span>
+            <span class="metric-val" data-i18n="m4v">0 lost</span>
             <span class="metric-lbl" data-i18n="m4l">During viral spikes</span>
             <span class="metric-sub" data-i18n="m4s">Smart priority queue saves every commenter and drains oldest-first.</span>
           </div>
@@ -1246,12 +1298,16 @@
         capEyebrow: 'Real capacity',
         capTitle: 'Built for high-volume creators',
         capSub: 'Clear daily limits with zero monthly fees, plus automatic queue protection whenever a Reel goes viral.',
+        m1v: 'Unlimited',
         m1l: 'Automations',
         m1s: 'Instagram Reels, Posts, Stories & Facebook Pages.',
+        m2v: '~650/day',
         m2l: 'People per free Meta App',
         m2s: '~28 full Follow-Check users/hr. Add a 2nd app for ~1,300+/day.',
+        m3v: '24 / 7',
         m3l: 'Always running',
         m3s: 'Replies automatically even when your PC and phone are off.',
+        m4v: '0 lost',
         m4l: 'During viral spikes',
         m4s: 'Smart priority queue saves every commenter and drains oldest-first.',
         sm1: '0–79% Normal',
@@ -1291,19 +1347,19 @@
         navCap: 'الحدود والسعة',
         navFaq: 'الأسئلة الشائعة',
         navFollow: 'تابعني',
-        navCopy: 'نسخ برومبت الـ AI',
-        heroBadge: 'مجاني ومفتوح المصدر · إنستجرام وفيسبوك · شغّال 24/7',
-        heroTitle: 'رد تلقائي على كومنتات إنستجرام وفيسبوك<br /><span class="muted-accent">من غير أي اشتراك شهري.</span>',
-        heroSub: 'نظام نودز مرئي لكومنتات إنستجرام وفيسبوك وردود الستوري مع فحص فولو حقيقي. انسخ برومبت واحد وابعته لأي AI Agent عشان يشغّلك نسختك الخاصة 24 ساعة في 5 دقايق.',
-        ctaCopy: 'نسخ برومبت التثبيت للـ AI',
+        navCopy: 'نسخ برومبت التثبيت',
+        heroBadge: 'مجاني ومفتوح المصدر · إنستجرام وفيسبوك · شغّال 24 ساعة',
+        heroTitle: 'رد تلقائي من الكومنت للخاص<br /><span class="muted-accent">على إنستجرام وفيسبوك — مجانًا للأبد.</span>',
+        heroSub: 'باني نودز مرئي للرد التلقائي على كومنتات إنستجرام وفيسبوك وردود الستوري، مع فحص فولو حقيقي. انسخ برومبت واحد وابعته لأي مساعد ذكاء اصطناعي، وهيشغّل لك نسختك الخاصة 24 ساعة في 5 دقايق.',
+        ctaCopy: 'نسخ برومبت التثبيت للذكاء الاصطناعي',
         ctaCopied: 'تم نسخ البرومبت',
-        ctaGithub: 'عرض الكود على GitHub',
+        ctaGithub: 'صفحة الكود على جيت هاب',
         ctaFollow: 'تابعني',
-        fn1: 'مجاني 100% — محتاج بس AI Agent',
+        fn1: 'مجاني 100% — محتاج بس مساعد ذكاء اصطناعي',
         fn2: 'الربط الرسمي المعتمد من ميتا',
         fn3: 'واجهة كاملة بالعربي والإنجليزي',
         prompt: 'حمّل مشروع https://github.com/A7MAD17400/replyflow.git واقرأ ملف AI_SETUP.md، وظبّط لي ReplyFlow وارفعه على حسابي المجاني في Cloudflare خطوة بخطوة، وبعدها اشرحلي بالعربي ببساطة إزاي أربط حساب إنستجرام وفيسبوك.',
-        toastCopied: 'تم نسخ البرومبت. الصقه في Antigravity أو Cursor أو Claude Code أو Codex.',
+        toastCopied: 'تم نسخ البرومبت — الصقه في أي مساعد ذكاء اصطناعي للبدء فورًا.',
         tabComment: 'كومنت إنستجرام + فولو',
         tabStory: 'ستوري إنستجرام',
         tabFb: 'كومنت فيسبوك',
@@ -1315,23 +1371,27 @@
         igOnline: 'الرد التلقائي نشط',
         howEyebrow: 'التشغيل في 5 دقايق',
         howTitle: 'بدون تحميل. بدون برمجة. برومبت واحد فقط.',
-        howSub: 'الصق جملة واحدة في Antigravity أو Cursor أو Claude Code أو Codex، والذكاء الاصطناعي هيسحب الكود ويرفع نسختك الخاصة أوتوماتيك.',
+        howSub: 'الصق جملة واحدة في أي مساعد ذكاء اصطناعي، وهو هيسحب الكود ويرفع نسختك الخاصة شغّالة 24 ساعة أوتوماتيك.',
         h1t: 'انسخ برومبت التثبيت',
-        h1s: 'اضغط على زر نسخ البرومبت — جواه رابط المستودع على GitHub وخطوات التثبيت الكاملة.',
-        h2t: 'الصقه في أي AI Agent',
-        h2s: 'المساعد هيسحب الملفات النظيفة من GitHub ويجهّز لك السيرفر المجاني شغّال 24 ساعة ويديك رابطك الخاص.',
+        h1s: 'اضغط على زر نسخ البرومبت فوق — جواه رابط المستودع وخطوات التثبيت الكاملة.',
+        h2t: 'الصقه في مساعد الذكاء الاصطناعي',
+        h2s: 'المساعد هيسحب الملفات النظيفة، ويجهّز لك السيرفر المجاني شغّال 24 ساعة، ويديك رابطك الخاص.',
         h3t: 'اربط إنستجرام وفيسبوك',
         h3s: 'افتح رابطك الجديد وهيظهرلك دليل مرئي من 5 خطوات يشرحلك ربط ميتا وتشغيل أول أوتوميشن في 3 دقايق.',
-        capEyebrow: 'الحدود الفعلية',
+        capEyebrow: 'الحدود والسعة الفعلية',
         capTitle: 'مصمم لصنّاع المحتوى والتفاعل العالي',
         capSub: 'أرقام واضحة بدون اشتراكات شهرية، ومع نظام طابور ذكي يحميك لو الريل فرقع.',
-        m1l: 'أوتوميشنز مفتوحة',
+        m1v: 'غير محدود',
+        m1l: 'عدد الأوتوميشنز',
         m1s: 'ريلز وبوستات وستوري إنستجرام وصفحات فيسبوك.',
-        m2l: 'شخص يوميًا لكل تطبيق ميتا',
-        m2s: '~28 شخص/ساعة بالفولو. ضيف تطبيق تاني مجاني وتوصل لـ ~1,300+/يوم.',
+        m2v: '~650 / يوم',
+        m2l: 'شخص لكل تطبيق ميتا مجاني',
+        m2s: '~28 شخص/ساعة بالفولو. ضيف تطبيق تاني مجاني وتوصل لـ ~1,300+ شخص/يوم.',
+        m3v: '24 / 7',
         m3l: 'شغّال طول الوقت',
         m3s: 'يرد تلقائيًا حتى لو كمبيوترك وموبايلك مقفولين.',
-        m4l: 'أشخاص يضيعوا وقت الضغط',
+        m4v: '0 ضياع',
+        m4l: 'أثناء الضغط الفايرال',
         m4s: 'طابور أولويات ذكي يحفظ الكل ويفرّغ من الأقدم للأحدث.',
         sm1: '0–79% طبيعي',
         sm2: '80–94% الخاص أولاً',
@@ -1434,9 +1494,9 @@
       if (flowType === 'story') {
         return {
           nodes: [
-            { id: 's1', step: 1, icon: '#i-story', color: '#ec4899', tag: '01 · STORY', title: ar ? 'رد على الستوري' : 'Story Reply', sub: ar ? 'أي رد نصي أو تفاعل على الستوري' : 'Any reply to an active Story', x: compact ? 20 : 32, y: 74 },
-            { id: 's2', step: 2, icon: '#i-usercheck', color: '#f59e0b', tag: '02 · FOLLOW GATE', title: ar ? 'فحص الفولو الذكي' : 'Smart Follow Check', sub: ar ? 'المتابع يستلم فورًا · الزائر يضغط فولو' : 'Followers skip · Visitors follow', x: compact ? 20 : 254, y: compact ? 196 : 168 },
-            { id: 's3', step: 3, icon: '#i-send', color: '#34d399', tag: '03 · LINK DM', title: ar ? 'إرسال اللينك في الخاص' : 'Send Link DM', sub: ar ? 'رسالة مباشرة + زر اللينك فورًا' : 'Instant DM + URL button', x: compact ? 20 : 472, y: compact ? 318 : 262 }
+            { id: 's1', step: 1, icon: '#i-story', color: '#ec4899', tag: ar ? '01 · ستوري' : '01 · STORY', title: ar ? 'رد على الستوري' : 'Story Reply', sub: ar ? 'أي رد نصي أو تفاعل على الستوري' : 'Any reply to an active Story', x: compact ? 20 : 32, y: 74 },
+            { id: 's2', step: 2, icon: '#i-usercheck', color: '#f59e0b', tag: ar ? '02 · فحص الفولو' : '02 · FOLLOW GATE', title: ar ? 'فحص الفولو الذكي' : 'Smart Follow Check', sub: ar ? 'المتابع يستلم فورًا · الزائر يضغط فولو' : 'Followers skip · Visitors follow', x: compact ? 20 : 254, y: compact ? 196 : 168 },
+            { id: 's3', step: 3, icon: '#i-send', color: '#34d399', tag: ar ? '03 · الخاص' : '03 · LINK DM', title: ar ? 'إرسال اللينك في الخاص' : 'Send Link DM', sub: ar ? 'رسالة مباشرة + زر اللينك فورًا' : 'Instant DM + URL button', x: compact ? 20 : 472, y: compact ? 318 : 262 }
           ],
           edges: [
             { from: 's1', to: 's2', step: 2 },
@@ -1447,9 +1507,9 @@
       if (flowType === 'facebook') {
         return {
           nodes: [
-            { id: 'f1', step: 1, icon: '#i-fb', color: '#3b82f6', tag: '01 · FACEBOOK', title: ar ? 'كومنت على صفحة فيسبوك' : 'Facebook Page Comment', sub: ar ? 'بوست أو فيديو أو ريل على صفحتك' : 'Post, video, or Reel on your Page', x: compact ? 20 : 34, y: 124 },
-            { id: 'f2', step: 2, icon: '#i-reply', color: '#38bdf8', tag: '02 · REPLY', title: ar ? 'رد تلقائي على الكومنت' : 'Auto Comment Reply', sub: ar ? 'صيغ عشوائية ضد السبام' : 'Randomized anti-spam reply', x: compact ? 20 : 284, y: compact ? 240 : 54 },
-            { id: 'f3', step: 2, icon: '#i-send', color: '#34d399', tag: '03 · MESSENGER', title: ar ? 'رسالة ماسنجر + اللينك' : 'Messenger Link DM', sub: ar ? 'الرسالة الكاملة + أزرار الروابط' : 'Full message + URL buttons', x: compact ? 20 : 284, y: compact ? 356 : 244 }
+            { id: 'f1', step: 1, icon: '#i-fb', color: '#3b82f6', tag: ar ? '01 · فيسبوك' : '01 · FACEBOOK', title: ar ? 'كومنت على صفحة فيسبوك' : 'Facebook Page Comment', sub: ar ? 'بوست أو فيديو أو ريل على صفحتك' : 'Post, video, or Reel on your Page', x: compact ? 20 : 34, y: 124 },
+            { id: 'f2', step: 2, icon: '#i-reply', color: '#38bdf8', tag: ar ? '02 · رد عام' : '02 · REPLY', title: ar ? 'رد تلقائي على الكومنت' : 'Auto Comment Reply', sub: ar ? 'صيغ عشوائية ضد السبام' : 'Randomized anti-spam reply', x: compact ? 20 : 284, y: compact ? 240 : 54 },
+            { id: 'f3', step: 2, icon: '#i-send', color: '#34d399', tag: ar ? '03 · ماسنجر' : '03 · MESSENGER', title: ar ? 'رسالة ماسنجر + اللينك' : 'Messenger Link DM', sub: ar ? 'الرسالة الكاملة + أزرار الروابط' : 'Full message + URL buttons', x: compact ? 20 : 284, y: compact ? 356 : 244 }
           ],
           edges: [
             { from: 'f1', to: 'f2', step: 2 },
@@ -1459,11 +1519,11 @@
       }
       return {
         nodes: [
-          { id: 'n1', step: 1, icon: '#i-ig', color: '#ec4899', tag: '01 · TRIGGER', title: ar ? 'كومنت جديد' : 'New Comment', sub: ar ? 'كل الكومنتات على الريل أو البوست' : 'Any comment on Reel or Post', x: compact ? 16 : 26, y: 34 },
-          { id: 'n2', step: 2, icon: '#i-reply', color: '#38bdf8', tag: '02 · PUBLIC', title: ar ? 'رد على الكومنت' : 'Comment Reply', sub: ar ? 'ردود عشوائية بتأخير طبيعي' : 'Randomized reply + human delay', x: compact ? 228 : 264, y: 26 },
-          { id: 'n3', step: 2, icon: '#i-msg', color: '#a78bfa', tag: '03 · OPENING DM', title: ar ? 'رسالة البداية' : 'Opening DM', sub: ar ? 'رسالة ترحيب + زر START' : 'Welcome card + START button', x: compact ? 16 : 26, y: 188 },
-          { id: 'n4', step: 3, icon: '#i-usercheck', color: '#f59e0b', tag: '04 · FOLLOW GATE', title: ar ? 'فحص الفولو الذكي' : 'Smart Follow Check', sub: ar ? 'فحص حقيقي لحظي للمتابعة' : 'Live IG follower verification', x: compact ? 228 : 264, y: 206 },
-          { id: 'n5', step: 4, icon: '#i-send', color: '#34d399', tag: '05 · LINK DM', title: ar ? 'إرسال اللينك' : 'Send Link DM', sub: ar ? 'رسالة حتى 640 حرف + أزرار' : 'Up to 640-char DM + buttons', x: compact ? 120 : 476, y: compact ? 344 : 336 }
+          { id: 'n1', step: 1, icon: '#i-ig', color: '#ec4899', tag: ar ? '01 · البداية' : '01 · TRIGGER', title: ar ? 'كومنت جديد' : 'New Comment', sub: ar ? 'كل الكومنتات على الريل أو البوست' : 'Any comment on Reel or Post', x: compact ? 16 : 26, y: 34 },
+          { id: 'n2', step: 2, icon: '#i-reply', color: '#38bdf8', tag: ar ? '02 · رد عام' : '02 · PUBLIC', title: ar ? 'رد على الكومنت' : 'Comment Reply', sub: ar ? 'ردود عشوائية بتأخير طبيعي' : 'Randomized reply + human delay', x: compact ? 228 : 264, y: 26 },
+          { id: 'n3', step: 2, icon: '#i-msg', color: '#a78bfa', tag: ar ? '03 · رسالة البداية' : '03 · OPENING DM', title: ar ? 'رسالة البداية' : 'Opening DM', sub: ar ? 'رسالة ترحيب + زر البدء' : 'Welcome card + START button', x: compact ? 16 : 26, y: 188 },
+          { id: 'n4', step: 3, icon: '#i-usercheck', color: '#f59e0b', tag: ar ? '04 · فحص الفولو' : '04 · FOLLOW GATE', title: ar ? 'فحص الفولو الذكي' : 'Smart Follow Check', sub: ar ? 'فحص حقيقي لحظي للمتابعة' : 'Live IG follower verification', x: compact ? 228 : 264, y: 206 },
+          { id: 'n5', step: 4, icon: '#i-send', color: '#34d399', tag: ar ? '05 · اللينك' : '05 · LINK DM', title: ar ? 'إرسال اللينك' : 'Send Link DM', sub: ar ? 'رسالة حتى 640 حرف + أزرار' : 'Up to 640-char DM + buttons', x: compact ? 120 : 476, y: compact ? 344 : 336 }
         ],
         edges: [
           { from: 'n1', to: 'n2', step: 2 },
@@ -1782,6 +1842,44 @@
     document.getElementById('btnLangEn').addEventListener('click', () => setLang('en'));
     document.getElementById('btnLangAr').addEventListener('click', () => setLang('ar'));
     window.addEventListener('resize', () => drawWires());
+
+    // Buttery smooth momentum wheel scroll (respects reduced-motion & inner scrollable areas)
+    (function initSmoothScroll() {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      let targetY = window.scrollY;
+      let currentY = window.scrollY;
+      let rafId = null;
+
+      function tick() {
+        const diff = targetY - currentY;
+        if (Math.abs(diff) < 0.45) {
+          currentY = targetY;
+          window.scrollTo(0, currentY);
+          rafId = null;
+          return;
+        }
+        currentY += diff * 0.13;
+        window.scrollTo(0, currentY);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey) return;
+        if (e.target && e.target.closest && e.target.closest('.chat-feed')) return;
+        e.preventDefault();
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (!rafId) currentY = window.scrollY;
+        targetY = Math.min(maxScroll, Math.max(0, (rafId ? targetY : window.scrollY) + e.deltaY * 0.95));
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      }, { passive: false });
+
+      window.addEventListener('scroll', () => {
+        if (!rafId) {
+          currentY = window.scrollY;
+          targetY = window.scrollY;
+        }
+      }, { passive: true });
+    })();
 
     setLang('en');
   </script>
