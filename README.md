@@ -1,11 +1,11 @@
-# ⚡ ReplyFlow — Free Self-Hosted Instagram & Facebook Auto-DM (24/7)
+# ⚡ ReplyFlow — Free Open-Source ManyChat Alternative (Instagram & Facebook Auto-DM)
 
-**Comment-to-DM (Instagram & Facebook) · Instagram Story Reply Automation · Smart Follow Check · Visual Floating-Node Builder · `$0/month` on Cloudflare Free**
+**Free Self-Hosted ManyChat Alternative · Instagram & Facebook Comment-to-DM · Auto-DM · Instagram Story Reply Bot · Live Follow Gate · Visual Node Builder · `$0/month` on Cloudflare Free**
 
 🌐 **Official Interactive Website:** [replyflowapp.github.io](https://replyflowapp.github.io/)  
 📦 **Latest Release:** [Releases (`v1.0.0`)](https://github.com/A7MAD17400/replyflow/releases)
 
-> ✨ **Zero Coding Needed!** Copy **1 prompt** below and paste it into any AI Agent (**Antigravity**, **Cursor**, **Claude Code**, **Codex**, **Windsurf**). The AI clones this repository and deploys your own private 24/7 site on Cloudflare's Free Plan (`$0/month`) in ~5 minutes!
+> ✨ **Zero Coding Needed!** ReplyFlow is a **100% free, self-hosted ManyChat alternative** for Instagram & Facebook comment-to-DM and Story reply automation. Copy **1 prompt** below and paste it into any AI Agent (**Antigravity**, **Cursor**, **Claude Code**, **Codex**, **Windsurf**) — the AI clones this repo and deploys your private 24/7 site on Cloudflare's Free Plan (`$0/month`) in ~5 minutes!
 
 ---
 
