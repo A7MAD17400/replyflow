@@ -42,7 +42,37 @@
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
-    html[dir="rtl"] body { font-family: 'Alexandria', 'Inter', system-ui, -apple-system, sans-serif; }
+    html[dir="rtl"] body {
+      font-family: 'Alexandria', 'Inter', system-ui, -apple-system, sans-serif;
+      letter-spacing: 0;
+    }
+    html[dir="rtl"] h1,
+    html[dir="rtl"] h2,
+    html[dir="rtl"] h3,
+    html[dir="rtl"] .brand,
+    html[dir="rtl"] .cap-num {
+      letter-spacing: 0 !important;
+    }
+    html[dir="rtl"] .hero h1 {
+      line-height: 1.46;
+      font-size: clamp(28px, 4.4vw, 48px);
+    }
+    html[dir="rtl"] .sec-head h2,
+    html[dir="rtl"] .final-cta h2 {
+      line-height: 1.45;
+    }
+    html[dir="rtl"] .hero-sub,
+    html[dir="rtl"] .sec-head p,
+    html[dir="rtl"] .cap-card p,
+    html[dir="rtl"] .faq-body {
+      line-height: 1.85;
+    }
+    html[dir="rtl"] .hero-badge,
+    html[dir="rtl"] .btn,
+    html[dir="rtl"] .nav-links a {
+      letter-spacing: 0;
+      line-height: 1.4;
+    }
     a { color: inherit; text-decoration: none; }
     .container { width: min(1140px, 100% - 32px); margin: 0 auto; }
 
@@ -726,9 +756,9 @@
           <span class="pulse-dot"></span>
           <span data-i18n="heroBadge">100% Free Forever · Only Needs an AI Agent</span>
         </div>
-        <h1 data-i18n-html="heroTitle">Instagram Comment &amp; Story Auto-DM — <span class="grad-text">Free 24/7</span></h1>
+        <h1 data-i18n-html="heroTitle">Instagram &amp; Facebook Auto-DM — <span class="grad-text">Free 24/7</span></h1>
         <p class="hero-sub" data-i18n="heroSub">
-          Visual floating-node automation with live Follow Check. Just copy 1 prompt, paste it into any AI Agent, and your private 24/7 site goes live in 5 minutes — zero coding, zero monthly fees.
+          Visual floating-node automation for Instagram &amp; Facebook comments plus Instagram Story replies — with live Follow Check. Copy 1 prompt, paste it into any AI Agent, and go live 24/7 for $0/month.
         </p>
 
         <div class="hero-cta">
@@ -894,18 +924,18 @@
         navCap: 'Capacity',
         navFaq: 'FAQ',
         navCopy: '✨ Copy AI Prompt',
-        heroBadge: '100% Free Forever · Only Needs an AI Agent',
-        heroTitle: 'Instagram Comment &amp; Story Auto-DM — <span class="grad-text">Free 24/7</span>',
-        heroSub: 'Visual floating-node automation with live Follow Check. Just copy 1 prompt, paste it into any AI Agent, and your private 24/7 site goes live in 5 minutes — zero coding, zero monthly fees.',
+        heroBadge: '100% Free Forever · Instagram & Facebook · Only Needs an AI Agent',
+        heroTitle: 'Instagram &amp; Facebook Auto-DM — <span class="grad-text">Free 24/7</span>',
+        heroSub: 'Visual floating-node automation for Instagram & Facebook comments plus Instagram Story replies — with live Follow Check. Copy 1 prompt, paste it into any AI Agent, and go live 24/7 for $0/month.',
         ctaCopy: 'Copy AI Setup Prompt',
         ctaCopied: 'Copied! Paste into Your AI Agent ✓',
         ctaGithub: '★ View on GitHub',
         heroNote: 'Paste into <strong>Antigravity</strong>, <strong>Cursor</strong>, <strong>Claude Code</strong>, or <strong>Codex</strong> — the AI fetches the files from GitHub and deploys everything for you automatically.',
-        prompt: 'Clone https://github.com/replyflowapp/replyflow.git, read AI_SETUP.md, and set up & deploy ReplyFlow to my free Cloudflare account step by step. Then guide me through connecting my Instagram account.',
+        prompt: 'Clone https://github.com/replyflowapp/replyflow.git, read AI_SETUP.md, and set up & deploy ReplyFlow to my free Cloudflare account step by step. Then guide me through connecting my Instagram and Facebook accounts.',
         toastCopied: '✓ Prompt copied! Paste it into any AI Agent to launch ReplyFlow for free.',
-        nodesEyebrow: 'VISUAL NODE BUILDER',
+        nodesEyebrow: 'VISUAL NODE BUILDER · INSTAGRAM & FACEBOOK',
         nodesTitle: 'Try the Live Node Canvas Yourself',
-        nodesSub: 'Drag any node around the canvas, switch between Comment & Story flows, and tap buttons inside the Instagram chat to see ReplyFlow in action.',
+        nodesSub: 'Works on Instagram Reels, Posts, Stories, and Facebook Page comments. Drag any node, switch flows, and tap buttons inside the live chat.',
         tabComment: '💬 Comment + Follow Gate',
         tabStory: '📱 Story Reply',
         tabNew: 'New Visitor',
@@ -918,7 +948,7 @@
         capTitle: 'How Many People & Automations Can It Handle?',
         capSub: 'Clear, honest numbers — zero subscriptions, zero hidden paywalls, and built-in protection when your Reels blow up.',
         c1Title: 'Unlimited Automations',
-        c1Sub: 'Create as many Reel, Post, Carousel, and Story automations as you want with zero monthly limits or locked features.',
+        c1Sub: 'Create as many Instagram Reel, Post, Story, and Facebook Page comment automations as you want — $0/month forever.',
         c2Title: 'People / Day (Free Meta App)',
         c2Sub: 'Handles ~28 full Follow-Gate users every hour, and queues viral surges cleanly all day. Add a 2nd free Meta App for ~1,300+ people/day!',
         c3Title: 'Multi-Account · Always On',
@@ -954,18 +984,18 @@
         navCap: 'الحدود والسعة',
         navFaq: 'الأسئلة الشائعة',
         navCopy: '✨ نسخ برومبت الـ AI',
-        heroBadge: 'مجاني 100% للأبد · محتاج بس AI Agent',
-        heroTitle: 'رد تلقائي على كومنتات وستوري إنستجرام — <span class="grad-text">مجانًا 24/7</span>',
-        heroSub: 'نظام نودز مرئي مع فحص فولو حقيقي. انسخ برومبت واحد بس وابعته لأي AI Agent، وهو هيسحب الكود من GitHub ويرفعلك موقعك الخاص شغّال 24 ساعة في 5 دقايق — بدون برمجة وبدون اشتراك.',
+        heroBadge: 'مجاني 100% للأبد · لإنستجرام وفيسبوك · محتاج بس AI Agent',
+        heroTitle: 'رد تلقائي لكومنتات إنستجرام وفيسبوك والستوري — <span class="grad-text">مجانًا 24/7</span>',
+        heroSub: 'نظام نودز مرئي لكومنتات إنستجرام وفيسبوك وردود الستوري مع فحص فولو حقيقي. انسخ برومبت واحد بس وابعته لأي AI Agent، وموقعك الخاص هيبقى شغّال 24 ساعة في 5 دقايق بدون برمجة.',
         ctaCopy: 'نسخ برومبت التثبيت للـ AI',
         ctaCopied: 'تم النسخ! ابعته للـ AI Agent ✓',
         ctaGithub: '★ الكود على GitHub',
         heroNote: 'ابعته لـ <strong>Antigravity</strong> أو <strong>Cursor</strong> أو <strong>Claude Code</strong> أو <strong>Codex</strong> — الذكاء الاصطناعي هيسحب الملفات من GitHub ويظبّط ويرفع كل حاجة لوحده.',
-        prompt: 'حمّل مشروع https://github.com/replyflowapp/replyflow.git واقرأ ملف AI_SETUP.md، وظبّط لي ReplyFlow وارفعه على حسابي المجاني في Cloudflare خطوة بخطوة، وبعدها اشرحلي بالعربي ببساطة إزاي أربط حساب إنستجرام.',
+        prompt: 'حمّل مشروع https://github.com/replyflowapp/replyflow.git واقرأ ملف AI_SETUP.md، وظبّط لي ReplyFlow وارفعه على حسابي المجاني في Cloudflare خطوة بخطوة، وبعدها اشرحلي بالعربي ببساطة إزاي أربط حساب إنستجرام وفيسبوك.',
         toastCopied: '✓ تم نسخ البرومبت! الصقه في أي AI Agent وهيشغّلك ReplyFlow مجانًا.',
-        nodesEyebrow: 'نظام النودز المرئي (NODES)',
+        nodesEyebrow: 'نظام النودز المرئي · إنستجرام وفيسبوك',
         nodesTitle: 'جرّب لوحة النودز بنفسك دلوقتي',
-        nodesSub: 'اسحب أي نود وحرّكه على اللوحة، وبدّل بين أوتوميشن الكومنت والستوري، واضغط الزراير جوه شات إنستجرام عشان تشوف البرنامج بيشتغل إزاي لايف.',
+        nodesSub: 'شغّال على كومنتات ريلز وبوستات إنستجرام وصفحات فيسبوك وردود الستوري. اسحب أي نود وحرّكه واضغط الزراير في الشات.',
         tabComment: '💬 كومنت + فحص فولو',
         tabStory: '📱 رد على الستوري',
         tabNew: 'زائر جديد',
@@ -978,7 +1008,7 @@
         capTitle: 'كم أوتوميشن وكم شخص في اليوم؟',
         capSub: 'أرقام حقيقية واضحة بدون كلام تقني معقد — بدون اشتراك، وبحماية ذكية لو الريل فرقع.',
         c1Title: 'أوتوميشنز غير محدودة',
-        c1Sub: 'اعمل أي عدد أوتوميشنز على الريلز والبوستات والكاروسيل والستوري بدون أي حد أقصى أو باقات مقفولة.',
+        c1Sub: 'اعمل أي عدد أوتوميشنز على ريلز وبوستات وستوري إنستجرام وكومنتات صفحات فيسبوك بدون أي حد أقصى.',
         c2Title: 'شخص / يوميًا (تطبيق ميتا مجاني)',
         c2Sub: 'يخدم ~28 شخص كامل بالفولو في الساعة، ووقت الضغط الطابور بيخدم الكل على مدار اليوم. تقدر تضيف تطبيق ميتا تاني وتوصل لـ ~1,300+ شخص/يوم!',
         c3Title: 'أكتر من حساب · شغّال 24 ساعة',
