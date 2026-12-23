@@ -1,6 +1,6 @@
-# ⚡ ReplyFlow — Free Open-Source ManyChat Alternative (Instagram & Facebook Auto-DM)
+# ⚡ ReplyFlow — Free Open-Source Comment to DM Automation (ManyChat Alternative)
 
-**Free Self-Hosted ManyChat Alternative · Instagram & Facebook Comment-to-DM · Auto-DM · Instagram Story Reply Bot · Live Follow Gate · Visual Node Builder · `$0/month` on Cloudflare Free**
+**Free Comment to DM Automation for Instagram & Facebook · Instagram Story Reply Bot · Live Follow Gate · Visual Node Builder · `$0/month` on Cloudflare Free**
 
 🌐 **Official Interactive Website:** [replyflowapp.github.io](https://replyflowapp.github.io/)  
 📦 **Latest Release:** [Releases (`v1.0.0`)](https://github.com/A7MAD17400/replyflow/releases)
