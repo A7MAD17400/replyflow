@@ -3,7 +3,7 @@
 **Comment-to-DM (Instagram & Facebook) · Instagram Story Reply Automation · Smart Follow Check · Visual Floating-Node Builder · `$0/month` on Cloudflare Free**
 
 🌐 **Official Interactive Website:** [replyflowapp.github.io](https://replyflowapp.github.io/)  
-📦 **Latest Release:** [Releases (`v1.0.0`)](https://github.com/replyflowapp/replyflow/releases)
+📦 **Latest Release:** [Releases (`v1.0.0`)](https://github.com/A7MAD17400/replyflow/releases)
 
 > ✨ **Zero Coding Needed!** Copy **1 prompt** below and paste it into any AI Agent (**Antigravity**, **Cursor**, **Claude Code**, **Codex**, **Windsurf**). The AI clones this repository and deploys your own private 24/7 site on Cloudflare's Free Plan (`$0/month`) in ~5 minutes!
 
@@ -14,7 +14,7 @@
 All you need is any **AI Agent** and a free **Cloudflare** account (no credit card required). Copy and paste this single prompt:
 
 ```text
-Clone https://github.com/replyflowapp/replyflow.git, read AI_SETUP.md, and set up & deploy ReplyFlow to my free Cloudflare account step by step. Then guide me through connecting my Instagram and Facebook accounts.
+Clone https://github.com/A7MAD17400/replyflow.git, read AI_SETUP.md, and set up & deploy ReplyFlow to my free Cloudflare account step by step. Then guide me through connecting my Instagram and Facebook accounts.
 ```
 
 ---
@@ -50,7 +50,7 @@ Clone https://github.com/replyflowapp/replyflow.git, read AI_SETUP.md, and set u
 
 ### Commands
 ```bash
-git clone https://github.com/replyflowapp/replyflow.git
+git clone https://github.com/A7MAD17400/replyflow.git
 cd replyflow
 npx wrangler login
 npx wrangler d1 create replyflow-db
@@ -81,7 +81,7 @@ MIT License — free for personal and commercial self-hosted use. See [LICENSE](
 كل اللي محتاجه بس **مساعد ذكاء اصطناعي (AI Agent)** وحساب **Cloudflare مجاني (بدون فيزا)**. انسخ الجملة دي وابعتها للذكاء الاصطناعي:
 
 ```text
-حمّل مشروع https://github.com/replyflowapp/replyflow.git واقرأ ملف AI_SETUP.md، وظبّط لي ReplyFlow وارفعه على حسابي المجاني في Cloudflare خطوة بخطوة، وبعدها اشرحلي بالعربي ببساطة إزاي أربط حساب إنستجرام وفيسبوك.
+حمّل مشروع https://github.com/A7MAD17400/replyflow.git واقرأ ملف AI_SETUP.md، وظبّط لي ReplyFlow وارفعه على حسابي المجاني في Cloudflare خطوة بخطوة، وبعدها اشرحلي بالعربي ببساطة إزاي أربط حساب إنستجرام وفيسبوك.
 ```
 
 - شغّال على كومنتات **إنستجرام وفيسبوك** + **ردود ستوري إنستجرام** + **فحص الفولو الحقيقي** + **لوحة نودز مرئية**.
