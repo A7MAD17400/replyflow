@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReplyFlow — Instagram & Facebook Automation</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#050809" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=1.0.0" />
+  <script src="/i18n.js?v=1.0.0"></script>
+</head>
+<body>
+  <!-- Offline Network Status Pill (#95) -->
+  <div class="offline-banner" id="offlineBanner">لا يوجد اتصال بالإنترنت — ستعود التحديثات تلقائيًا عند عودة الشبكة</div>
+
+  <!-- Admin PIN Lock Screen (#87) — shown only if PIN is set -->
+  <div class="pin-lock-overlay" id="pinLockScreen" style="display:none;">
+    <form class="pin-lock-card" id="pinLoginForm">
+      <div class="brand-mark" style="margin:0 auto 14px; width:46px; height:46px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h2>ReplyFlow محمي بكلمة سر</h2>
+      <p class="hint">ادخل كلمة سر لوحة التحكم للدخول</p>
+      <input type="password" id="pinLoginInput" class="input" placeholder="كلمة السر / PIN" required style="text-align:center; margin-bottom:12px;" />
+      <button type="submit" class="btn btn-primary btn-full">دخول</button>
+    </form>
+  </div>
+
+  <div class="app-shell">
+    <div class="workspace-bar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 64 64">
+            <defs>
+              <linearGradient id="rfBrandGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f58529"/>
+                <stop offset="50%" stop-color="#dd2a7b"/>
+                <stop offset="100%" stop-color="#7c3aed"/>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#rfBrandGrad)"/>
+            <polygon points="35 12 17 36 31 36 29 52 47 28 33 28 35 12" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>ReplyFlow</h1>
+          <span class="brand-sub">مساحة العمل</span>
+        </div>
+        <button type="button" class="collapse-sb-btn" id="collapseSidebarBtn" title="طي / فرد القائمة"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM15 4v16"/></svg></button>
+      </div>
+
+
+          <button type="button" class="cmd-k-trigger" aria-label="بحث سريع" id="cmdKBtn" title="بحث سريع (Ctrl+K)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>بحث في مساحة العمل</span>
+            <kbd>Ctrl+K</kbd>
+          </button>
+
+      <div class="account-switcher-box">
+        <div class="switcher-head">
+          <span class="switcher-label">الحساب النشط</span>
+          <button type="button" class="mini-add-acc-btn" title="إضافة حساب" id="sidebarAddAccBtn"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>إضافة حساب</button>
+        </div>
+        <select aria-label="الحساب النشط" id="accountSwitcher" class="input input-sm"></select>
+        <div class="switcher-status-row">
+          <span class="status-dot" id="sidebarDot"></span>
+          <small id="sidebarMode" class="switcher-mode">وضع التجربة</small>
+        </div>
+      </div>
+
+
+    </div>
+
+    <aside class="sidebar" id="mainSidebar">
+      <nav class="nav-list" aria-label="التنقّل الرئيسي">
+        <div class="nav-group-label">مساحة العمل</div>
+        <button class="nav-item active" data-view="dashboard" title="لوحة التحكم" aria-label="لوحة التحكم">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>الرئيسية</span>
+        </button>
+        <button class="nav-item" data-view="automations" title="الأوتوميشنز" aria-label="الأوتوميشنز">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h5a4 4 0 0 1 4 4v5"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6"/></svg>
+          <span>الأوتوميشنز</span>
+          <span class="nav-badge" id="navAutoCount">0</span>
+        </button>
+        <button class="nav-item" data-view="inbox" title="صندوق الرسايل" aria-label="صندوق الرسايل">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>الرسايل</span>
+          <span class="nav-badge" id="navInboxCount">0</span>
+        </button>
+
+        <div class="nav-group-label" style="margin-top:8px;">إدارة الحساب</div>
+        <button class="nav-item" data-view="linkhub" title="صفحة الروابط" aria-label="صفحة الروابط">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>الروابط</span>
+        </button>
+        <button class="nav-item" data-view="contacts" title="العملاء (CRM)" aria-label="العملاء (CRM)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>العملاء</span>
+        </button>
+        <button class="nav-item" data-view="logs" title="سجل العمليات" aria-label="سجل العمليات">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>السجل</span>
+        </button>
+        <button class="nav-item" data-view="usage" title="الاستهلاك والحدود" aria-label="الاستهلاك والحدود">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+          <span>الاستهلاك</span>
+        </button>
+        <button class="nav-item" data-view="settings" title="الإعدادات" aria-label="الإعدادات">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>الإعدادات</span>
+        </button>
+        <button type="button" class="nav-item" id="openTutorialBtn" title="فتح دليل البدء التفاعلي" aria-label="دليل البدء">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>دليل البدء</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="live-edge-badge">
+          <span class="edge-pulse"></span>
+          <span>Cloudflare Edge 24/7</span>
+        </div>
+        <div class="sidebar-footer-row">
+          <button class="btn btn-primary btn-full" aria-label="أوتوميشن جديد" title="أوتوميشن جديد" id="quickNewAutoBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>أوتوميشن جديد</span>
+          </button>
+          <button type="button" class="btn btn-ghost theme-toggle-btn" aria-label="تبديل المظهر" id="themeToggleBtn" title="تبديل الوضع الليلي / النهاري">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Clean Topbar (auto-hides in Full-Screen Nodes Builder) -->
+      <header class="topbar" id="mainTopbar">
+        <div>
+          <h2 id="pageTitle">لوحة التحكم</h2>
+          <p id="pageSubtitle">نظرة سريعة على الأداء والتفاعلات</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-primary" id="topNewAutoBtn"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>أوتوميشن جديد</button>
+        </div>
+      </header>
+
+      <!-- Account Token Expiration / Auth Error Banner (Meta #190 / #102) -->
+      <div class="token-alert-banner" id="tokenAlertBanner" style="display:none;" role="alert"></div>
+
+      <!-- VIEW: DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="dashboard-analytics-row">
+          <div class="card">
+            <div class="stats-grid" id="dashboardStats"></div>
+            <div class="card-header">
+              <h3><span id="weekHeading">سجل آخر 7 أيام</span> <button type="button" id="chartSource" disabled></button></h3>
+              <div class="chart-legend" role="group" aria-label="مؤشر التفاعل">
+                <button type="button" aria-pressed="true"><i class="dot dot-c"></i><span>الكومنتات</span></button>
+                <button type="button" aria-pressed="false"><i class="dot dot-d"></i><span>الرسائل</span></button>
+                <button type="button" aria-pressed="false"><i class="dot dot-f"></i><span>المتابعات</span></button>
+              </div>
+              <div class="plot-style" role="group" aria-label="شكل الرسم البياني">
+                <button type="button" title="عرض خطّي" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18 9 9l5 5 7-10"/></svg></button>
+                <button type="button" title="عرض الأعمدة" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></button>
+              </div>
+            </div>
+            <div class="weekly-plot" role="group" aria-label="تفاصيل التفاعل اليومي" dir="ltr"></div>
+            <div class="analytics-chart" id="analyticsChart"></div>
+            <div class="performance-summary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>
+              <div class="daily-summary-banner" id="dailySummaryBanner"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>المحتوى الأكثر تفاعلًا</h3>
+              <button type="button" class="btn btn-sm btn-ghost" id="printSponsorReportBtn"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>تقرير الرعاة (PDF)</button>
+            </div>
+            <div id="topMediaList" class="mini-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>الأوتوميشنز النشطة</h3>
+              <button class="btn btn-sm btn-ghost" data-goto="automations">عرض الكل <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6 6-6-6 6-6"/></svg></button>
+            </div>
+            <div id="dashAutoList" class="mini-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>آخر العمليات</h3>
+            <button class="btn btn-sm btn-ghost" data-goto="logs">السجل الكامل</button>
+          </div>
+          <div id="dashLogList" class="mini-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: AUTOMATIONS (Pro Upgrade) -->
+      <section class="view" id="view-automations">
+        <div class="crm-kpi-grid" id="autoKpiGrid"></div>
+
+        <div class="card auto-shell-card">
+          <div class="crm-toolbar">
+            <div class="crm-toolbar-right">
+              <div class="crm-search-wrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="autoSearch" class="crm-search-inp" placeholder="ابحث باسم الأوتوميشن أو الريل أو الكلمة..." autocomplete="off" />
+                <button type="button" id="autoSearchClear" class="inbox-search-clear" title="مسح البحث" style="display:none;">✕</button>
+              </div>
+              <select id="autoAccountFilter" class="input input-sm" title="الحساب">
+                <option value="all" data-platform="all">كل الحسابات</option>
+              </select>
+              <select id="autoSortSelect" class="input input-sm" title="الترتيب">
+                <option value="pinned_newest">المثبتة والأحدث</option>
+                <option value="triggered">الأكثر تفاعلاً</option>
+                <option value="dms">الأكثر رسائل</option>
+                <option value="name">بالاسم</option>
+                <option value="oldest">الأقدم</option>
+              </select>
+            </div>
+            <div class="crm-toolbar-left">
+              <div class="view-seg" id="autoViewToggle" title="طريقة العرض">
+                <button type="button" class="view-seg-btn active" data-aview="grid" title="عرض كروت"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></button>
+                <button type="button" class="view-seg-btn" data-aview="list" title="عرض قائمة"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost" id="autoToggleAllBtn" title="إيقاف أو تشغيل كل الأوتوميشنز">إيقاف الكل</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="openTemplatesBtn">قوالب جاهزة</button>
+              <button type="button" class="btn btn-sm btn-story" id="createStoryAutoBtn" title="إنشاء رد تلقائي على ستوري إنستجرام"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>أوتوميشن ستوري</button>
+              <button type="button" class="btn btn-sm btn-primary" id="createAutoBtn2"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>أوتوميشن جديد</button>
+            </div>
+          </div>
+
+          <div class="auto-subbar">
+            <div class="auto-filter-pills" id="autoStatusFilters">
+              <button type="button" class="gfilter active" data-af="all">الكل <em id="autoCntAll">0</em></button>
+              <button type="button" class="gfilter" data-af="active">شغّال <em id="autoCntActive">0</em></button>
+              <button type="button" class="gfilter" data-af="paused">متوقف <em id="autoCntPaused">0</em></button>
+            </div>
+            <div class="auto-filter-pills" id="autoFolderFilters">
+              <button type="button" class="gfilter active" data-ff="all">كل الأقسام</button>
+              <button type="button" class="gfilter" data-ff="عروض">عروض</button>
+              <button type="button" class="gfilter" data-ff="محتوى">محتوى</button>
+              <button type="button" class="gfilter" data-ff="عام">عام</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="automations-grid" id="automationsList"></div>
+      </section>
+
+      <!-- VIEW: FULL-SCREEN FLOATING NODES STUDIO -->
+      <section class="view" id="view-builder">
+        <div class="studio-topbar">
+          <div class="studio-topbar-group">
+            <button class="btn btn-ghost btn-sm" id="backToAutosBtn"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>رجوع</button>
+            <input type="text" aria-label="اسم الأوتوميشن" id="bName" class="studio-name-input" placeholder="اسم الأوتوميشن..." />
+            <select id="bFolder" class="input input-sm studio-folder-select" title="قسم الأوتوميشن">
+              <option value="عروض">عروض</option>
+              <option value="محتوى">محتوى</option>
+              <option value="عام" selected>عام</option>
+            </select>
+            <span class="autosave-pill saved" id="autosavePill">محفوظ ✓</span>
+            <button type="button" class="flow-health-pill ok" id="flowHealthPill" title="فحص جاهزية الأوتوميشن">جاهز للتشغيل ✓</button>
+          </div>
+
+          <div class="studio-topbar-group">
+            <button type="button" class="btn btn-ghost btn-sm" id="bOpenLogsBtn" title="عرض سجل عمليات الأوتوميشن ده" style="display:none;">السجل</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="bDuplicateBtn" title="نسخ الأوتوميشن على ريل تاني" style="display:none;">نسخ</button>
+            <div class="studio-seg-group">
+              <button type="button" class="seg-icon-btn" id="undoFlowBtn" title="تراجع (Ctrl+Z)"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 3 11l6 6M3 11h10q7 0 7 8"/></svg></button>
+              <button type="button" class="seg-icon-btn" id="redoFlowBtn" title="إعادة (Ctrl+Y)"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l6 6-6 6m6-6H11q-7 0-7 8"/></svg></button>
+            </div>
+            <label class="toggle-switch" title="تفعيل / إيقاف الأوتوميشن">
+              <input type="checkbox" id="bActive" checked />
+              <span class="toggle-slider"></span>
+            </label>
+            <button class="btn btn-primary btn-sm" id="saveAutoBtn"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>حفظ</button>
+          </div>
+        </div>
+
+        <div class="flow-workspace">
+          <div class="step-navigator">
+            <button type="button" id="stepIndex" aria-controls="stepResults" aria-expanded="false" title="تصفّح الخطوات">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12"/></svg><span></span>
+            </button>
+            <input type="search" id="stepSearch" placeholder="ابحث في الخطوات" aria-label="البحث في عناوين الخطوات" autocomplete="off" aria-controls="stepResults" />
+            <button type="button" id="compactFlowBtn" aria-pressed="false" title="تصغير كروت الخطوات" aria-label="تصغير كروت الخطوات">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v6H3m18 6h-6v6M3 3l6 6m6 6 6 6"/></svg>
+            </button>
+            <div id="stepResults" hidden></div>
+          </div>
+          <!-- Dotted Infinite Canvas -->
+          <div class="flow-canvas" id="flowCanvas">
+            <div class="flow-stage" id="flowStage">
+              <svg class="flow-edges-svg" id="flowEdgesSvg" width="2400" height="1400"></svg>
+              <div class="flow-nodes-layer" id="flowNodesLayer"></div>
+            </div>
+
+            <!-- Floating Drop-on-Canvas Quick-Add Menu (spawns right where you drop a wire!) -->
+            <div class="canvas-drop-picker" id="canvasDropPicker">
+              <div class="cdp-header">
+                <span id="cdpHeaderTitle">إضافة خطوة هنا</span>
+                <button type="button" class="cdp-close" id="closeDropPickerBtn" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+              </div>
+              <div class="cdp-search-wrap">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="cdpSearchInput" class="cdp-search" placeholder="ابحث عن خطوة..." autocomplete="off" />
+              </div>
+              <div class="cdp-list" id="cdpList">
+                <div class="cdp-group-label" data-cdp-group="suggested" id="cdpSuggestedLabel" style="display:none;">مقترح تالي</div>
+                <div class="cdp-group-label" data-cdp-group="core">الخطوات الأساسية</div>
+                <button type="button" class="cdp-item" data-dropnode="public_reply" data-cat="core"><span class="cdp-icon-tile"></span><div><strong>رد على الكومنت</strong><small>صيغ عشوائية ضد السبام</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="opening_dm" data-cat="core"><span class="cdp-icon-tile"></span><div><strong>رسالة البداية (START)</strong><small>أهلاً دوس START قبل الفولو</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="follow_gate" data-cat="core"><span class="cdp-icon-tile"></span><div><strong>فحص الفولو الذكي</strong><small>يتخطى المتابع ويطلب فولو للزائر</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="dm_message" data-cat="core"><span class="cdp-icon-tile"></span><div><strong>رسالة DM ولينك</strong><small>الرسالة الرئيسية والأزرار</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="followup_dm" data-cat="core"><span class="cdp-icon-tile"></span><div><strong>رسالة متابعة</strong><small>بعد ضغط زر رد سريع</small></div></button>
+                <div class="cdp-group-label" data-cdp-group="adv">أدوات نمو ومتقدمة</div>
+                <button type="button" class="cdp-item" data-dropnode="lead_capture" data-cat="adv"><span class="cdp-icon-tile"></span><div><strong>جمع واتساب / إيميل</strong><small>يحفظ بيانات العميل تلقائيًا</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="delay" data-cat="adv"><span class="cdp-icon-tile"></span><div><strong>تأخير ذكي</strong><small>انتظار طبيعي بالثواني</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="add_tag" data-cat="adv"><span class="cdp-icon-tile"></span><div><strong>تصنيف العميل تلقائيًا</strong><small>ملصق يفرّز الشخص في قائمة العملاء</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="ab_split" data-cat="adv"><span class="cdp-icon-tile"></span><div><strong>اختبار A/B (50/50)</strong><small>قارن نسختين رسالة</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="coupon" data-cat="adv"><span class="cdp-icon-tile"></span><div><strong>كوبون خصم فريد</strong><small>كود مختلف لكل شخص</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="spot_limit" data-cat="adv"><span class="cdp-icon-tile"></span><div><strong>عدّاد محدود</strong><small>لأول X متابع فقط</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="dm_card" data-cat="adv"><span class="cdp-icon-tile"></span><div><strong>كارت صورة في DM</strong><small>رسالة بصورة وعنوان وأزرار</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="webhook_http" data-cat="adv"><span class="cdp-icon-tile"></span><div><strong>Webhook خارجي</strong><small>Zapier / Make / Sheets</small></div></button>
+                <button type="button" class="cdp-item" data-dropnode="sticky_note" data-cat="adv"><span class="cdp-icon-tile"></span><div><strong>ملاحظة صفراء</strong><small>نوت مرئية على اللوحة</small></div></button>
+              </div>
+              <div class="cdp-footer">
+                <span>↑↓ للتنقل</span>
+                <span>Enter للإضافة</span>
+                <span>Esc إغلاق</span>
+              </div>
+            </div>
+
+            <!-- Floating Minimap -->
+            <div class="flow-minimap" id="flowMinimap" title="خريطة النودز"></div>
+
+            <!-- Studio tool palette -->
+            <div class="add-step-dock">
+              <div class="figma-floating-dock">
+                <button type="button" class="dock-primary-btn" title="إضافة خطوة جديدة" id="addStepTrigger">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>إضافة</span>
+                </button>
+                <span class="dock-divider"></span>
+                <button type="button" class="dock-btn" aria-label="ترتيب تلقائي" id="autoLayoutBtn" title="ترتيب تلقائي">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                  <span>ترتيب</span>
+                </button>
+                <button type="button" class="dock-btn" aria-label="معاينة الموبايل" id="togglePhonePrevBtn" title="معاينة الموبايل">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                  <span>معاينة</span>
+                </button>
+                <button type="button" class="dock-btn" aria-label="وضع التركيز" id="zenModeBtn" title="وضع التركيز (Z)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                  <span>تركيز</span>
+                </button>
+                <button type="button" class="dock-btn" id="shortcutsHelpBtn" title="اختصارات الكيبورد (?)">?</button>
+              </div>
+            </div>
+
+            <!-- Zoom & Live Flow Stats Controls -->
+            <div class="flow-zoom-controls">
+              <button type="button" class="zoom-btn" id="zoomInBtn" title="تكبير">+</button>
+              <span id="zoomLabel">100%</span>
+              <button type="button" class="zoom-btn" id="zoomOutBtn" title="تصغير">−</button>
+              <button type="button" class="zoom-btn" id="zoomFitBtn" title="احتواء كل النودز في الشاشة (F)">⊞</button>
+              <button type="button" class="zoom-btn" id="zoomResetBtn" title="إعادة ضبط">⟲</button>
+              <span class="zoom-sep"></span>
+              <span class="flow-stats-pill" id="flowStatsPill">0 خطوات</span>
+            </div>
+          </div>
+
+          <div class="add-step-menu" id="addStepMenu">
+            <div class="add-step-head">
+              <div class="add-step-title" style="margin:0;">إضافة خطوة جديدة</div>
+              <div class="cdp-search-wrap" style="padding:0; border:none; flex:1; max-width:210px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="addStepSearchInput" class="cdp-search" placeholder="بحث سريع..." autocomplete="off" />
+              </div>
+            </div>
+            <div class="add-step-grid">
+              <button type="button" class="step-opt" data-addnode="public_reply">
+                <span class="step-dot" style="background:#38bdf8"></span>
+                <div><strong>رد على الكومنت</strong><small>صيغ عشوائية ضد السبام</small></div>
+              </button>
+              <button type="button" class="step-opt" data-addnode="opening_dm">
+                <span class="step-dot" style="background:#818cf8"></span>
+                <div><strong>رسالة البداية (START)</strong><small>أهلاً دوس START قبل فحص الفولو</small></div>
+              </button>
+              <button type="button" class="step-opt" data-addnode="follow_gate">
+                <span class="step-dot" style="background:#f59e0b"></span>
+                <div><strong>فحص الفولو الذكي</strong><small>للمتابعين يتخطاه · لغير المتابعين يطلب فولو</small></div>
+              </button>
+              <button type="button" class="step-opt" data-addnode="dm_message">
+                <span class="step-dot" style="background:#ec4899"></span>
+                <div><strong>رسالة DM ولينك</strong><small>مع أزرار روابط وردود سريعة</small></div>
+              </button>
+            </div>
+
+            <details class="adv-steps-details">
+              <summary class="adv-steps-summary">خطوات متقدمة (جمع بيانات · A/B · كوبون · Webhook)</summary>
+              <div class="add-step-grid" style="margin-top:8px;">
+                <button type="button" class="step-opt" data-addnode="lead_capture">
+                  <span class="step-dot" style="background:#06b6d4"></span>
+                  <div><strong>جمع واتساب / إيميل</strong><small>يحفظ الرقم في CRM تلقائي</small></div>
+                </button>
+                <button type="button" class="step-opt" data-addnode="followup_dm">
+                  <span class="step-dot" style="background:#22c55e"></span>
+                  <div><strong>رسالة متابعة</strong><small>تتبعت بعد ضغط زر رد سريع</small></div>
+                </button>
+                <button type="button" class="step-opt" data-addnode="ab_split">
+                  <span class="step-dot" style="background:#f43f5e"></span>
+                  <div><strong>اختبار A/B (50/50)</strong><small>قارن رسالتين وشوف الأفضل</small></div>
+                </button>
+                <button type="button" class="step-opt" data-addnode="coupon">
+                  <span class="step-dot" style="background:#10b981"></span>
+                  <div><strong>كوبون خصم فريد</strong><small>كود مختلف لكل متابع</small></div>
+                </button>
+                <button type="button" class="step-opt" data-addnode="spot_limit">
+                  <span class="step-dot" style="background:#fb923c"></span>
+                  <div><strong>عدّاد محدود (أول X)</strong><small>للعروض محدودة العدد</small></div>
+                </button>
+                <button type="button" class="step-opt" data-addnode="webhook_http">
+                  <span class="step-dot" style="background:#64748b"></span>
+                  <div><strong>Webhook خارجي</strong><small>ربط Zapier / Make / Sheets</small></div>
+                </button>
+                <button type="button" class="step-opt" data-addnode="dm_card">
+                  <span class="step-dot" style="background:#e879f9"></span>
+                  <div><strong>كارت صورة في DM</strong><small>رسالة بصورة وعنوان وأزرار</small></div>
+                </button>
+                <button type="button" class="step-opt" data-addnode="delay">
+                  <span class="step-dot" style="background:#eab308"></span>
+                  <div><strong>تأخير ذكي</strong><small>انتظار طبيعي بالثواني</small></div>
+                </button>
+                <button type="button" class="step-opt" data-addnode="add_tag">
+                  <span class="step-dot" style="background:#a855f7"></span>
+                  <div><strong>تصنيف العميل تلقائيًا</strong><small>ملصق يفرّز الشخص في قائمة العملاء</small></div>
+                </button>
+                <button type="button" class="step-opt" data-addnode="sticky_note">
+                  <span class="step-dot" style="background:#facc15"></span>
+                  <div><strong>ملاحظة صفراء</strong><small>نوت مرئية على اللوحة</small></div>
+                </button>
+              </div>
+            </details>
+          </div>
+
+          <!-- Slide-over Node Inspector Drawer -->
+          <aside class="node-inspector" id="nodeInspector">
+            <div class="inspector-header">
+              <div class="inspector-head-info">
+                <span class="inspector-head-icon" id="inspectorIcon"></span>
+                <div style="min-width:0;">
+                  <h3 id="inspectorTitle">إعدادات الخطوة</h3>
+                  <small id="inspectorSub"></small>
+                </div>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost" id="closeInspectorBtn" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+            </div>
+            <div class="inspector-body" id="inspectorBody"></div>
+            <div class="inspector-footer" id="inspectorFooter">
+              <div class="ins-foot-nav">
+                <button type="button" class="btn btn-sm btn-ghost" id="insPrevNodeBtn" title="الخطوة السابقة">السابق</button>
+                <span class="ins-step-pos" id="insStepPos">1 / 5</span>
+                <button type="button" class="btn btn-sm btn-ghost" id="insNextNodeBtn" title="الخطوة التالية">التالي</button>
+              </div>
+              <div class="ins-foot-acts">
+                <button type="button" class="btn btn-sm btn-ghost" id="insDupNodeBtn" title="نسخ الخطوة">نسخ</button>
+                <button type="button" class="btn btn-sm btn-danger-ghost" id="insDelNodeBtn" title="حذف الخطوة">حذف</button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Floating Live iPhone Preview Drawer -->
+          <aside class="phone-drawer iphone-drawer" id="phoneDrawer">
+            <div class="iphone-status-bar" style="padding:2px 12px 6px;">
+              <span>9:41</span>
+              <div class="iphone-island" style="width:68px; height:18px;"></div>
+              <button type="button" class="cdp-close" id="closePhonePrevBtn" title="إغلاق" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+            </div>
+            <div class="phone-drawer-screen">
+              <div class="phone-ig-bar">
+                <div class="ig-avatar owner" style="width:26px; height:26px; font-size:11px;">R</div>
+                <div style="min-width:0;">
+                  <strong class="handle-ltr" id="phoneDrawerHandle" style="font-size:12px; display:block;">@your_account</strong>
+                  <small class="ig-online-label" style="font-size:10px;"><i class="online-dot"></i> معاينة مباشرة للتسلسل</small>
+                </div>
+              </div>
+              <div class="phone-drawer-body" id="phoneDrawerBody"></div>
+            </div>
+            <div class="iphone-home-bar" style="margin-top:8px;"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW: UNIFIED LIVE INBOX (#75 + #26 Handover) -->
+      <section class="view" id="view-inbox">
+        <div class="inbox-shell">
+          <aside class="inbox-threads-col">
+            <div class="inbox-sidebar-head">
+              <div class="inbox-sidebar-title-row">
+                <div class="inbox-title-group">
+                  <h3>المحادثات</h3>
+                  <span class="inbox-count-pill" id="inboxTotalPill">0</span>
+                </div>
+                <button type="button" class="inbox-sync-btn" id="inboxRefreshBtn" title="تحديث ومزامنة أحدث المحادثات من إنستجرام وفيسبوك">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                  <span>تحديث</span>
+                </button>
+              </div>
+              <div class="inbox-search-wrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="inboxSearchInput" class="inbox-search-input" placeholder="ابحث عن شخص أو رسالة..." autocomplete="off" />
+                <button type="button" id="inboxSearchClear" class="inbox-search-clear" title="مسح البحث" style="display:none;">✕</button>
+              </div>
+              <div class="inbox-tools-row">
+                <select id="inboxAccSelect" class="input input-sm" title="الحساب"><option value="all">كل الحسابات</option></select>
+                <select id="inboxSortSelect" class="input input-sm" title="الترتيب">
+                  <option value="newest">الأحدث أولاً</option>
+                  <option value="waiting">اللي مستني رد أولاً</option>
+                  <option value="unread">غير المقروء أولاً</option>
+                  <option value="most_msgs">الأكثر رسائل</option>
+                  <option value="name">بالاسم</option>
+                </select>
+              </div>
+              <div class="inbox-filter-row" id="inboxFilterRow">
+                <button type="button" class="inbox-ftab active" data-ifilter="all"><span>الكل</span><em id="inboxCntAll">0</em></button>
+                <button type="button" class="inbox-ftab" data-ifilter="waiting"><span>بدون رد</span><em id="inboxCntWaiting">0</em></button>
+                <button type="button" class="inbox-ftab" data-ifilter="manual"><span>يدوي</span><em id="inboxCntManual">0</em></button>
+                <button type="button" class="inbox-ftab" data-ifilter="pinned"><span>مثبّت</span><em id="inboxCntPinned">0</em></button>
+              </div>
+            </div>
+            <div id="inboxThreadsList" class="inbox-threads-list"></div>
+          </aside>
+
+          <div class="inbox-chat-col">
+            <div class="inbox-chat-head">
+              <div class="inbox-chat-user-wrap">
+                <div class="inbox-head-avatar" id="inboxActiveAvatar">?</div>
+                <div class="inbox-chat-user-meta">
+                  <div class="inbox-chat-name-row">
+                    <h3 dir="ltr" id="inboxActiveUser">اختر محادثة</h3>
+                    <span id="inboxFollowerPill" class="inbox-follower-pill" style="display:none;">متابع ✓</span>
+                    <span id="inboxMsgCountPill" class="inbox-msgcount-pill" style="display:none;">0 رسالة</span>
+                    <a id="inboxProfileLink" href="#" target="_blank" rel="noopener noreferrer" class="inbox-ext-link" style="display:none;" title="فتح حساب إنستجرام">↗</a>
+                  </div>
+                  <small id="inboxActiveMeta">اختر أي محادثة من القائمة لمتابعة الرسائل</small>
+                </div>
+              </div>
+              <div class="inbox-chat-actions" id="inboxChatActions" style="display:none;">
+                <button type="button" class="inbox-icon-btn" id="inboxPinBtn" title="تثبيت المحادثة بالأعلى">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                </button>
+                <button type="button" class="inbox-icon-btn" id="inboxUnreadBtn" title="تحديد كغير مقروء للرجوع لها لاحقاً">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                </button>
+                <button type="button" class="inbox-icon-btn" id="inboxChatSearchToggle" title="بحث داخل المحادثة">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </button>
+                <button type="button" class="inbox-icon-btn" id="inboxCrmBtn" title="ملف العميل والتاجات" style="display:none;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </button>
+                <button type="button" class="inbox-icon-btn danger" id="inboxDeleteBtn" title="حذف المحادثة">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                </button>
+                <div id="inboxHandoverWrap" class="inbox-handover-pill">
+                  <span>رد يدوي</span>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="inboxPauseBotToggle" />
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="inbox-chat-search-bar" id="inboxChatSearchBar" style="display:none;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="inboxChatSearchInput" placeholder="ابحث داخل رسائل هذه المحادثة..." autocomplete="off" />
+              <span id="inboxChatSearchCount" class="inbox-search-count"></span>
+              <button type="button" id="inboxChatSearchClose" class="inbox-search-clear" title="إغلاق">✕</button>
+            </div>
+
+            <div class="inbox-feed-wrap">
+              <div class="inbox-messages-feed" id="inboxMessagesFeed" dir="ltr">
+                <div class="inbox-empty-chat" dir="rtl">
+                  <div class="inbox-empty-ico">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                  <strong>اختر محادثة من القائمة</strong>
+                  <span>كل رسايل الـ DM والكومنتات بتظهر هنا بالترتيب لحظيًا</span>
+                </div>
+              </div>
+              <button type="button" id="inboxScrollDownBtn" class="inbox-scroll-down" style="display:none;" title="النزول لآخر رسالة">↓ أحدث الرسائل</button>
+            </div>
+
+            <div class="inbox-composer-area" id="inboxComposerArea" style="display:none;">
+              <div class="inbox-quick-replies" id="inboxQuickReplies">
+                <button type="button" class="inbox-qr-chip" data-qr="أهلاً بيك! تحت أمرك">أهلاً بيك! تحت أمرك</button>
+                <button type="button" class="inbox-qr-chip" data-qr="اتفضل اللينك أهو 👇">اتفضل اللينك 👇</button>
+                <button type="button" class="inbox-qr-chip" data-qr="بعتلك التفاصيل هنا">بعتلك التفاصيل</button>
+                <button type="button" class="inbox-qr-chip" data-qr="شكراً لمتابعتك!">شكراً لمتابعتك</button>
+              </div>
+              <form class="inbox-composer" id="inboxManualReplyForm">
+                <input type="text" id="inboxManualInput" class="inbox-composer-input" placeholder="اكتب رد يدوي للعميل..." autocomplete="off" required />
+                <button type="submit" class="btn btn-primary inbox-send-btn">
+                  <span>إرسال</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: MINI LINK HUB (#42) -->
+      <section class="view" id="view-linkhub">
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>إعدادات صفحة الروابط السريعة (Link Hub)</h3>
+              <a id="hubLivePreviewLink" href="/hub/links" target="_blank" class="btn btn-sm btn-primary" style="text-decoration:none;">فتح الصفحة لايف ↗</a>
+            </div>
+            <p class="hint">صفحة سريعة جدًا على Cloudflare تحط رابطها في رسايل الـ DM أو البايو بدل ما تدفع لـ Linktree.</p>
+            <form id="linkHubForm">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>الرابط المختصر (/hub/...)</label>
+                  <input type="text" id="hubSlug" class="input" value="links" />
+                </div>
+                <div class="form-group">
+                  <label>العنوان</label>
+                  <input type="text" id="hubTitle" class="input" placeholder="روابطي" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>الوصف المختصر</label>
+                <input type="text" id="hubBio" class="input" placeholder="كل روابطك وعروضك في مكان واحد..." />
+              </div>
+              <div class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                  <label style="margin:0;">الروابط داخل الصفحة</label>
+                  <button type="button" class="btn btn-sm btn-ghost" id="addHubLinkBtn">+ رابط جديد</button>
+                </div>
+                <div id="hubLinksEditor" class="dm-buttons-list"></div>
+              </div>
+              <button type="submit" class="btn btn-primary">حفظ صفحة الروابط</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>معاينة صفحة الروابط لايف</h3>
+            <div class="copy-code-row" style="margin-top:10px;">
+              <div class="code-box" id="hubFullUrlBox">https://your-worker.workers.dev/hub/links</div>
+              <button type="button" class="btn btn-sm btn-ghost" data-copy-el="hubFullUrlBox">نسخ</button>
+            </div>
+            <div class="queue-stats-grid" id="hubStatsBox" style="margin-top:12px;"></div>
+            <div class="hub-phone-shell" id="hubLivePhonePreview"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: CONTACTS CRM (Pro Upgrade) -->
+      <section class="view" id="view-contacts">
+        <div class="crm-kpi-grid" id="crmKpiGrid"></div>
+
+        <div class="card crm-shell-card">
+          <div class="crm-toolbar">
+            <div class="crm-toolbar-right">
+              <div class="crm-search-wrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="contactSearch" class="crm-search-inp" placeholder="ابحث بالاسم أو الواتساب أو الإيميل أو الملاحظة..." autocomplete="off" />
+                <button type="button" id="contactSearchClear" class="inbox-search-clear" title="مسح البحث" style="display:none;">✕</button>
+              </div>
+              <select id="crmPlatformFilter" class="input input-sm" title="المنصة">
+                <option value="all" data-platform="all">كل المنصات</option>
+                <option value="instagram" data-platform="instagram">إنستجرام</option>
+                <option value="facebook" data-platform="facebook">فيسبوك</option>
+              </select>
+              <select id="crmStatusFilter" class="input input-sm" title="الحالة">
+                <option value="all">كل الحالات</option>
+                <option value="follower">متابعين فقط</option>
+                <option value="non_follower">غير متابعين</option>
+                <option value="starred">المميزين بنجمة</option>
+                <option value="has_contact">عندهم واتساب / إيميل</option>
+                <option value="active">نشطين (+3 تفاعل)</option>
+              </select>
+              <select id="crmSortSelect" class="input input-sm" title="الترتيب">
+                <option value="recent">الأحدث تفاعلاً</option>
+                <option value="interactions">الأكثر تفاعلاً</option>
+                <option value="starred">المميزين أولاً</option>
+                <option value="name">بالاسم</option>
+                <option value="oldest">الأقدم</option>
+              </select>
+            </div>
+            <div class="crm-toolbar-left">
+              <div class="view-seg" id="crmViewToggle" title="تغيير طريقة العرض">
+                <button type="button" class="view-seg-btn active" data-cview="table" title="عرض جدول">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                </button>
+                <button type="button" class="view-seg-btn" data-cview="cards" title="عرض كروت">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                </button>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost" id="crmSyncInboxBtn" title="استيراد كل المتفاعلين من صندوق الرسائل تلقائياً">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span>استيراد من الرسايل</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" id="crmCopyPhonesBtn" title="نسخ أرقام الواتساب الظاهرة">نسخ الأرقام</button>
+              <a href="/api/contacts/export.csv" class="btn btn-sm btn-ghost" id="crmExportCsvBtn" style="text-decoration:none;">تصدير إكسيل</a>
+              <button type="button" class="btn btn-sm btn-primary" id="crmAddNewBtn">+ عميل جديد</button>
+            </div>
+          </div>
+
+          <!-- Clear, easy-to-understand Labels / Classifications bar -->
+          <div class="crm-labels-strip">
+            <div class="crm-labels-head">
+              <span class="crm-labels-title">التصنيفات</span>
+              <span class="crm-labels-hint">ملصقات تفرّز بيها المتابعين بضغطة واحدة (زي عميل مهم أو طلب إعلان)</span>
+              <span class="badge" id="contactsCountBadge" style="margin-inline-start:auto;">0 متابع</span>
+            </div>
+            <div class="crm-tag-bar" id="crmTagBar"></div>
+          </div>
+
+          <!-- Bulk Action Bar (appears when 1+ rows selected) -->
+          <div class="crm-bulk-bar" id="crmBulkBar" style="display:none;">
+            <strong id="crmBulkCount">تم تحديد 0</strong>
+            <div class="crm-bulk-actions">
+              <div class="crm-bulk-tag-wrap">
+                <input type="text" id="crmBulkTagInput" class="input input-sm" placeholder="اكتب تصنيف للمحددين..." />
+                <button type="button" class="btn btn-sm btn-ghost" id="crmBulkAddTagBtn">إضافة تصنيف</button>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost" id="crmBulkStarBtn">تمييز بنجمة</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="crmBulkExportBtn">تصدير المحدد</button>
+              <button type="button" class="btn btn-sm btn-danger-ghost" id="crmBulkDeleteBtn">حذف المحدد</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="crmBulkClearBtn">إلغاء التحديد</button>
+            </div>
+          </div>
+
+          <div class="table-wrap crm-table-wrap" id="crmTableWrap">
+            <table class="data-table crm-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;"><input type="checkbox" id="crmSelectAll" title="تحديد الكل" /></th>
+                  <th>المتابع / العميل</th>
+                  <th>المنصة</th>
+                  <th>التواصل</th>
+                  <th>التصنيفات</th>
+                  <th>التفاعلات</th>
+                  <th>آخر تفاعل</th>
+                  <th style="width:130px;">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="contactsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="crm-cards-grid" id="crmCardsGrid" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: LOGS (Pro Upgrade) -->
+      <section class="view" id="view-logs">
+        <div class="logs-kpi-grid" id="logsKpiGrid"></div>
+        <div class="logs-health-bar-wrap" id="logsHealthBar"></div>
+
+        <div class="card logs-shell-card">
+          <div class="logs-toolbar">
+            <div class="logs-toolbar-right">
+              <div class="crm-search-wrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="logSearchInput" class="crm-search-inp" placeholder="ابحث باسم الحساب أو الرسالة أو الأوتوميشن..." autocomplete="off" />
+                <button type="button" id="logSearchClear" class="inbox-search-clear" title="مسح البحث" style="display:none;">✕</button>
+              </div>
+              <select id="logAutoFilter" class="input input-sm" title="الأوتوميشن">
+                <option value="all">كل الأوتوميشنز</option>
+              </select>
+              <select id="logTimeFilter" class="input input-sm" title="الفترة">
+                <option value="all">كل الأوقات</option>
+                <option value="1h">آخر ساعة</option>
+                <option value="today">اليوم فقط</option>
+                <option value="7d">آخر 7 أيام</option>
+              </select>
+              <select id="logPriorityFilter" class="input input-sm" title="الأولوية">
+                <option value="all">كل الأولويات</option>
+                <option value="1">أولوية 1 · خاص / ستوري / زراير</option>
+                <option value="2">أولوية 2 · كومنتات جديدة</option>
+                <option value="3">أولوية 3 · رد كومنت مؤجل</option>
+                <option value="4">أولوية 4 · ناس مكررة</option>
+              </select>
+            </div>
+            <div class="logs-toolbar-left">
+              <div class="view-seg" id="logsViewToggle" title="تغيير طريقة العرض">
+                <button type="button" class="view-seg-btn active" data-lview="table" title="عرض جدول">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                </button>
+                <button type="button" class="view-seg-btn" data-lview="timeline" title="عرض خط زمني">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M12 6h9M12 12h9M12 18h9"/></svg>
+                </button>
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost" id="logsAutoRefreshBtn" title="تحديث السجل تلقائياً كل 15 ثانية">
+                <span class="live-pulse-dot"></span>
+                <span>مباشر</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" id="logsRefreshBtn" title="تحديث الآن">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" id="logsExportCsvBtn">تصدير</button>
+              <button type="button" class="btn btn-sm btn-danger-ghost" id="clearLogsBtn">مسح</button>
+            </div>
+          </div>
+
+          <div class="logs-subbar">
+            <div class="auto-filter-pills" id="logStatusFilters">
+              <button type="button" class="gfilter active" data-lf="important">الردود والطابور <em id="logCntImportant">0</em></button>
+              <button type="button" class="gfilter" data-lf="success">ناجحة <em id="logCntSuccess">0</em></button>
+              <button type="button" class="gfilter" data-lf="queued">في الطابور <em id="logCntQueued">0</em></button>
+              <button type="button" class="gfilter" data-lf="error">أخطاء <em id="logCntError">0</em></button>
+              <button type="button" class="gfilter" data-lf="ignored">متجاهل <em id="logCntIgnored">0</em></button>
+              <button type="button" class="gfilter" data-lf="all">الكل <em id="logCntAll">0</em></button>
+            </div>
+            <div class="logs-subbar-meta">
+              <span id="logsSummaryText" class="hint" style="margin:0;">0 عملية</span>
+              <button type="button" class="btn btn-sm btn-ghost" id="logsSortDirBtn" title="عكس الترتيب">الأحدث أولاً ↓</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="logsClearErrorsBtn" style="display:none;">مسح الأخطاء فقط</button>
+            </div>
+          </div>
+
+          <div class="table-wrap logs-table-wrap" id="logsTableWrap">
+            <table class="data-table logs-table">
+              <thead>
+                <tr>
+                  <th style="width:94px;">الوقت</th>
+                  <th style="width:160px;">المستخدم</th>
+                  <th>الرسالة / الكومنت</th>
+                  <th style="width:140px;">الأوتوميشن</th>
+                  <th style="width:190px;">الحالة والنتيجة</th>
+                  <th style="width:48px;"></th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="logs-timeline" id="logsTimeline" style="display:none;"></div>
+          <div class="logs-more-wrap" id="logsMoreWrap" style="display:none;">
+            <button type="button" class="btn btn-sm btn-ghost" id="logsShowMoreBtn">عرض المزيد من العمليات</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: USAGE, SMART PROTECTION & LIVE QUEUE MONITOR -->
+      <section class="view" id="view-usage">
+        <div class="usage-toolbar">
+          <div>
+            <h3 style="margin:0;">مراقبة الاستهلاك والحماية الذكية</h3>
+            <p class="hint" id="usageSubtitle" style="margin:3px 0 0;">قياسات فعلية منفصلة لكل تطبيق ميتا + مسارات الطابور المباشرة (كومنتات + ستوري/خاص).</p>
+          </div>
+          <div class="usage-toolbar-actions">
+            <button type="button" class="btn btn-sm btn-ghost" id="usageRefreshBtn">تحديث الأرقام</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="usageInspectTokensBtn">فحص نوع التوكنز</button>
+            <button type="button" class="btn btn-sm btn-primary" id="usageDrainNowBtn">تشغيل دفعة من الطابور</button>
+          </div>
+        </div>
+
+        <div id="usageAlertsBox" class="usage-alerts-stack"></div>
+
+        <!-- PER-APP SMART TRAFFIC PROTECTION & 3-LANE PRIORITY QUEUE VISUAL -->
+        <div class="card usage-card traffic-visual-card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <div>
+              <h3 style="margin:0;">نظام الحماية الذكي لكل تطبيق ميتا (مباشر)</h3>
+              <p class="hint" style="margin:3px 0 0;">كل تطبيق معزول بحصته ومؤشره الخاص — لو تطبيق وصل 80% أو 95%، التطبيق التاني بيفضل شغّال طبيعي 100%.</p>
+            </div>
+            <span class="usage-pill ok" id="usageTrafficModePill">الوضع الطبيعي ✓</span>
+          </div>
+          <div id="usageTrafficVisualBox" class="usage-section-body">جاري التحميل...</div>
+        </div>
+
+        <div class="usage-grid-2">
+          <div class="card usage-card">
+            <div class="card-header">
+              <h3>تفاصيل استهلاك تطبيقات Meta</h3>
+              <span class="usage-tag measured">من رؤوس Meta الفعلية</span>
+            </div>
+            <div id="usageMetaAppBox" class="usage-section-body">جاري التحميل...</div>
+          </div>
+
+          <div class="card usage-card">
+            <div class="card-header">
+              <h3>ملخص الطابور المرن (كومنتات + ستوري/خاص)</h3>
+              <span class="usage-tag measured">فعلي من D1</span>
+            </div>
+            <div id="usageQueueBox" class="usage-section-body">جاري التحميل...</div>
+          </div>
+        </div>
+
+        <div class="card usage-card" style="margin-top:16px;">
+          <div class="card-header">
+            <h3>استهلاك كل حساب مربوط بشكل منفصل</h3>
+            <span class="hint" style="margin:0;">الحد الرسمي للردود الخاصة: 750/ساعة لكل حساب إنستجرام احترافي</span>
+          </div>
+          <div id="usageAccountsGrid" class="usage-accounts-grid"></div>
+        </div>
+
+        <div class="card usage-card" style="margin-top:16px;">
+          <div class="card-header">
+            <h3>استهلاك خطة Cloudflare المجانية اليوم</h3>
+            <span class="usage-tag est">مقاس + تقديري موضّح</span>
+          </div>
+          <div id="usageCloudflareBox" class="usage-cf-grid"></div>
+          <p class="hint" id="usageCfNote" style="margin:12px 0 0;"></p>
+        </div>
+      </section>
+
+      <!-- VIEW: CLEAN TABBED SETTINGS -->
+      <section class="view" id="view-settings">
+        <div class="settings-tabs">
+          <button type="button" class="stab active" data-stab="accounts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21v-2a6 6 0 0 1 12 0v2M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8m8 1a4 4 0 0 1 0 7m1 3q4 1 4 7"/></svg>الحسابات</button>
+          <button type="button" class="stab" data-stab="features"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>الميزات والمظهر</button>
+          <button type="button" class="stab" data-stab="safety"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6q0 6-8 10-8-4-8-10V6z M8 12l3 3 5-6"/></svg>الأمان والسرعة</button>
+          <button type="button" class="stab" data-stab="cloud"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18a5 5 0 1 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8Z"/></svg>السيرفر والنسخ</button>
+        </div>
+
+        <!-- TAB 1: ACCOUNTS -->
+        <div class="stab-panel active" id="stab-accounts">
+          <div class="readiness-bar" id="readinessBar"></div>
+
+          <div class="auth-hero-card">
+            <div>
+              <h3>اربط حسابات إنستجرام وفيسبوك</h3>
+              <p class="hint" style="margin:4px 0 0;">أضف حساباتك وتحكم فيها كلها من مكان واحد.</p>
+            </div>
+            <div class="auth-hero-btns">
+              <button type="button" class="btn btn-ig-auth" id="authIgBtn">
+                <svg class="plat-btn-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>
+                <span>ربط إنستجرام</span>
+              </button>
+              <button type="button" class="btn btn-fb-auth" id="authFbBtn">
+                <svg class="plat-btn-svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+                <span>ربط فيسبوك</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>الحسابات المربوطة</h3>
+              <span class="badge" id="accountsCountBadge">0</span>
+            </div>
+            <div class="accounts-grid" id="connectedAccountsList"></div>
+          </div>
+
+          <details class="advanced-settings settings-danger-details">
+            <summary>منطقة الخطر — فصل كل الحسابات وإلغاء الربط</summary>
+            <div class="card disconnect-danger-card" style="margin-top:10px;">
+              <div class="disconnect-danger-head">
+                <div>
+                  <h3>إلغاء الربط بالكامل (فصل كل الحسابات)</h3>
+                  <p class="hint" style="margin:4px 0 0;">بيفصل كل حسابات إنستجرام وفيسبوك، يلغي اشتراك Webhooks من Meta، ويمسح الـ Tokens من السيرفر — مع الاحتفاظ بالأوتوميشنز بدون حذف.</p>
+                </div>
+                <div class="disconnect-danger-actions">
+                  <button type="button" class="btn btn-danger-solid" id="disconnectAllBtn">إلغاء الربط بالكامل</button>
+                  <a href="https://www.facebook.com/settings?tab=business_tools" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" style="text-decoration:none;">إدارة صلاحيات Meta</a>
+                </div>
+              </div>
+              <label class="checkbox-row" style="margin-top:12px; font-size:12.5px; color:var(--text-2);">
+                <input type="checkbox" id="disconnectClearCreds" />
+                <span>مسح Meta App ID و App Secret أيضًا (تصفير الربط بالكامل)</span>
+              </label>
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB 2: OPTIONAL FEATURES (ECO MODE) & APPEARANCE -->
+        <div class="stab-panel" id="stab-features">
+          <div class="eco-features-layout">
+            <div class="card eco-main-card">
+              <div class="card-header" style="margin-bottom:6px;">
+                <div>
+                  <h3 style="margin:0;">الميزات الاختيارية وتوفير الاستهلاك</h3>
+                  <p class="hint" style="margin:4px 0 0;">تحكم في الأقسام اللي تظهر في الأداة — قفل أي قسم مش بتستخدمه بيوقف استهلاكه تماماً من غير ما يمسح بياناتك القديمة.</p>
+                </div>
+                <span class="usage-pill ok" id="ecoStatusPill">أقصى توفير نشط ✓</span>
+              </div>
+
+              <div class="eco-modules-list">
+                <!-- Module 1: Unified Inbox -->
+                <div class="eco-module-card" id="ecoCardInbox">
+                  <div class="eco-mod-head">
+                    <div class="eco-mod-ident">
+                      <div class="eco-mod-ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                      </div>
+                      <div>
+                        <div class="eco-mod-title-row">
+                          <strong>صندوق الرسايل الموحّد</strong>
+                          <span class="eco-mod-state" id="sEnableInboxLbl">مقفول · موفّر</span>
+                        </div>
+                        <p class="eco-mod-desc">بيجمع رسايل ومحادثات المتابعين في شاشة شات جوه الأداة، عشان ترد يدوي أو توقّف الرد التلقائي لشخص معين.</p>
+                      </div>
+                    </div>
+                    <label class="toggle-switch is-lg" title="تفعيل أو إيقاف صندوق الرسايل">
+                      <input type="checkbox" id="sEnableInbox" />
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                  <div class="eco-mod-chips">
+                    <span class="eco-mod-chip save">توفير 50% من طلبات ميتا على الستوري</span>
+                    <span class="eco-mod-chip save">صفر طلبات على الرسايل العادية والسبام</span>
+                    <span class="eco-mod-chip">قراءة أقل لقاعدة البيانات</span>
+                  </div>
+                </div>
+
+                <!-- Module 2: Contacts CRM -->
+                <div class="eco-module-card" id="ecoCardContacts">
+                  <div class="eco-mod-head">
+                    <div class="eco-mod-ident">
+                      <div class="eco-mod-ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                      </div>
+                      <div>
+                        <div class="eco-mod-title-row">
+                          <strong>قائمة المتابعين والعملاء</strong>
+                          <span class="eco-mod-state" id="sEnableContactsLbl">مقفول · موفّر</span>
+                        </div>
+                        <p class="eco-mod-desc">بتحفظ ملف لكل متابع يتفاعل معاك (اسمه، الوسوم، رقم الواتساب أو الإيميل، وملاحظاتك) مع إمكانية التصدير لإكسل.</p>
+                      </div>
+                    </div>
+                    <label class="toggle-switch is-lg" title="تفعيل أو إيقاف قائمة العملاء">
+                      <input type="checkbox" id="sEnableContacts" />
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                  <div class="eco-mod-chips">
+                    <span class="eco-mod-chip save">توفير قراءة وكتابة قاعدة البيانات</span>
+                    <span class="eco-mod-chip">بياناتك القديمة محفوظة بأمان</span>
+                  </div>
+                </div>
+
+                <!-- Module 3: Link Hub -->
+                <div class="eco-module-card" id="ecoCardLinkHub">
+                  <div class="eco-mod-head">
+                    <div class="eco-mod-ident">
+                      <div class="eco-mod-ico">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                      </div>
+                      <div>
+                        <div class="eco-mod-title-row">
+                          <strong>صفحة الروابط السريعة</strong>
+                          <span class="eco-mod-state" id="sEnableLinkHubLbl">مقفول · موفّر</span>
+                        </div>
+                        <p class="eco-mod-desc">صفحة روابط عامة باسمك على السيرفر تجمع فيها روابط حساباتك وعروضك وتتبع عدد الضغطات على كل رابط.</p>
+                      </div>
+                    </div>
+                    <label class="toggle-switch is-lg" title="تفعيل أو إيقاف صفحة الروابط">
+                      <input type="checkbox" id="sEnableLinkHub" />
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                  <div class="eco-mod-chips">
+                    <span class="eco-mod-chip">إخفاء الصفحة من القائمة الجانبية</span>
+                    <span class="eco-mod-chip">واجهة أنظف وأخف</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card eco-theme-card">
+              <h3 style="margin:0 0 4px;">المظهر وتخصيص الواجهة</h3>
+              <p class="hint" style="margin:0 0 16px;">اختار الوضع المريح للعين واللون الرئيسي للوحة التحكم.</p>
+
+              <div class="form-group" style="margin-bottom:18px;">
+                <label>لغة الواجهة والقوالب الافتراضية</label>
+                <div class="theme-mode-seg" id="settingsLangSeg">
+                  <button type="button" class="theme-seg-btn active" data-lang="ar" id="langSegAr">
+                    <span>العربية</span>
+                  </button>
+                  <button type="button" class="theme-seg-btn" data-lang="en" id="langSegEn" data-no-i18n="1">
+                    <span>English</span>
+                  </button>
+                </div>
+                <small class="hint" style="display:block; margin-top:6px;">تغيير اللغة بيحوّل الواجهة بالكامل، والنصوص الافتراضية لأي أوتوميشن جديد بتتكتب باللغة المختارة.</small>
+              </div>
+
+              <div class="form-group">
+                <label>وضع الإضاءة</label>
+                <div class="theme-mode-seg" id="settingsThemeSeg">
+                  <button type="button" class="theme-seg-btn active" data-tmode="dark" id="themeSegDark">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>الوضع الداكن</span>
+                  </button>
+                  <button type="button" class="theme-seg-btn" data-tmode="light" id="themeSegLight">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <span>الوضع الفاتح</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-top:18px; margin-bottom:0;">
+                <label>لون البراند الرئيسي</label>
+                <div class="accent-swatches" id="accentSwatches">
+                  <button type="button" class="swatch" data-accent="#7c3aed" style="background:#7c3aed" title="بنفسجي"></button>
+                  <button type="button" class="swatch" data-accent="#db2777" style="background:#db2777" title="وردي إنستجرام"></button>
+                  <button type="button" class="swatch" data-accent="#2563eb" style="background:#2563eb" title="أزرق"></button>
+                  <button type="button" class="swatch" data-accent="#059669" style="background:#059669" title="أخضر"></button>
+                  <button type="button" class="swatch" data-accent="#d97706" style="background:#d97706" title="ذهبي"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: AUTOMATION SPEED, SAFETY & NOTIFICATIONS -->
+        <div class="stab-panel" id="stab-safety">
+          <form id="safetyForm">
+            <div class="settings-grid">
+              <div class="card">
+                <h3>سرعة الإرسال وحماية الحساب</h3>
+                <p class="hint">تحكم في وتيرة الردود التلقائية عشان حسابك يفضل في أمان، وأي ضغط زيادة يدخل الطابور تلقائيًا.</p>
+
+                <div class="safety-toggle-box">
+                  <div>
+                    <strong>إيقاف مؤقت شامل (Kill Switch)</strong>
+                    <small class="hint" style="margin:0;">إيقاف كل الأوتوميشنز فورًا بضغطة واحدة بدون مسحها</small>
+                  </div>
+                  <label class="toggle-switch is-lg is-danger" title="إيقاف مؤقت شامل">
+                    <input type="checkbox" id="sGlobalPaused" />
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="form-group" style="margin-top:16px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <label style="margin:0;">الحد الأقصى لرسائل الخاص في الساعة (لكل حساب)</label>
+                    <strong id="maxDmsVal" style="color:var(--accent);">700 / ساعة</strong>
+                  </div>
+                  <div class="speed-presets" id="speedPresets">
+                    <button type="button" class="vchip" data-speed="250">آمن جدًا (250/ساعة)</button>
+                    <button type="button" class="vchip" data-speed="500">متوازن (500/ساعة)</button>
+                    <button type="button" class="vchip" data-speed="700">أقصى سرعة رسمية (700/ساعة)</button>
+                  </div>
+                  <input type="range" id="sMaxDmsPerHour" min="50" max="750" step="25" value="700" style="width:100%; accent-color:var(--primary); margin-top:6px;" />
+                  <small class="hint">محدد السرعة الذكي يراقب استهلاك Meta ويهدّي تلقائيًا قبل الوصول للحد.</small>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>أقل تأخير عشوائي (ثواني)</label>
+                    <input type="number" id="sMinDelay" class="input" min="0" max="30" value="2" />
+                  </div>
+                  <div class="form-group">
+                    <label>أقصى تأخير عشوائي (ثواني)</label>
+                    <input type="number" id="sMaxDelay" class="input" min="1" max="60" value="6" />
+                  </div>
+                </div>
+
+                <div class="safety-toggle-box" style="margin-top:14px;">
+                  <div>
+                    <strong>الاعتذار التلقائي وقت التأخير في الطابور</strong>
+                    <small class="hint" style="margin:0;">بيتضاف تلقائيًا جوه نفس الرسالة (بصفر استهلاك زيادة) لو قعدت في الطابور أكتر من دقيقتين</small>
+                  </div>
+                  <label class="toggle-switch is-lg" title="تفعيل الاعتذار التلقائي عند التأخير">
+                    <input type="checkbox" id="sDelayApologyEnabled" checked />
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="form-group" id="sDelayApologyWrap" style="margin-top:10px;">
+                  <label>نص رسالة الاعتذار التلقائي <span class="label-sub-hint" id="sDelayApologyLen">37 / 80 حرف</span></label>
+                  <input type="text" id="sDelayApologyText" class="input" maxlength="80" value="آسف على التأخير بسبب الضغط الكبير 🙏" placeholder="آسف على التأخير بسبب الضغط الكبير 🙏" />
+                  <small class="hint">مش بتظهر خالص لو الرد اتبعت فوري في الأيام العادية، ومش بتتكرر لو الرسالة أصلًا فيها ملاحظة تأخير.</small>
+                </div>
+
+                <div class="safety-toggle-box" style="margin-top:14px;">
+                  <div>
+                    <strong>تجاهل الردود الفرعية على الكومنتات</strong>
+                    <small class="hint" style="margin:0;">لو شخص رد جوه كومنت تاني أو رد على ردك (مثلاً «شكراً»)، يتجاهله عشان ميهدرش من الحصة</small>
+                  </div>
+                  <label class="toggle-switch is-lg" title="تجاهل الردود الفرعية">
+                    <input type="checkbox" id="sIgnoreNestedReplies" checked />
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="form-group" style="margin-top:14px;">
+                  <label>الحد الأقصى لمحاولات زر «عملت فولو» الفاشلة (خلال 24 ساعة)</label>
+                  <input type="number" id="sMaxFailedFollowChecks" class="input" min="0" max="20" value="4" />
+                  <small class="hint">يمنع غير المتابعين من الضغط المتكرر وإهدار حصتك (0 = بدون حد أقصى).</small>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>الحماية والإشعارات</h3>
+                <p class="hint">قفل لوحة التحكم بكلمة سر وتفعيل تنبيهات تليجرام وتتبع الروابط.</p>
+
+                <div class="form-group" style="margin-top:12px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                    <label style="margin:0;">كلمة سر حماية لوحة التحكم (اختياري)</label>
+                    <button type="button" class="btn btn-sm btn-danger" id="sClearPinBtn" style="display:none; padding:4px 10px; font-size:12px;">إلغاء كلمة السر</button>
+                  </div>
+                  <input type="password" id="sAdminPin" class="input" placeholder="سيبها فاضية لو مش عايز قفل" />
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Telegram Bot Token (اختياري)</label>
+                    <input type="password" id="sTgToken" class="input" placeholder="اختياري" />
+                  </div>
+                  <div class="form-group">
+                    <label>Telegram Chat ID (اختياري)</label>
+                    <input type="text" id="sTgChatId" class="input" placeholder="اختياري" />
+                  </div>
+                </div>
+                <small class="hint" style="display:block; margin:-6px 0 12px;">عند تفعيل تليجرام، بيوصلك تنبيه فوري لو صلاحية أي حساب فصلت من ميتا.</small>
+
+                <div class="form-group" style="margin-top:6px;">
+                  <label>حسابات مستثناة للتجربة (بدون قيود تكرار — اختياري)</label>
+                  <input type="text" id="sTestBypassHandles" class="input handle-ltr" placeholder="مثال: @your_account" />
+                  <small class="hint">لو كتبت اسم حسابك هنا، تقدر تجرب الأوتوميشن والأزرار والستوري أكتر من مرة من غير ما يوقفك حد التكرار أو قفل الأزرار.</small>
+                </div>
+
+                <label class="checkbox-row" style="margin:10px 0 18px;">
+                  <input type="checkbox" id="sAutoUtm" checked />
+                  <span>إضافة UTM تلقائي للروابط المتتبعة</span>
+                </label>
+
+                <button type="submit" class="btn btn-primary">حفظ إعدادات الأمان والسرعة</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- TAB 5: SERVER, META APPS & BACKUP -->
+        <div class="stab-panel" id="stab-cloud">
+          <div class="settings-grid">
+            <div class="card">
+              <h3>بيانات تطبيق Meta الرئيسي</h3>
+              <p class="hint">إعدادات الربط الأساسية لتطبيق Meta ووضع التشغيل.</p>
+              <form id="settingsForm">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Meta App ID</label>
+                    <input type="text" id="sMetaAppId" class="input" placeholder="123456789012345" />
+                  </div>
+                  <div class="form-group">
+                    <label>Meta App Secret</label>
+                    <input type="password" id="sAppSecret" class="input" placeholder="••••••••" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>رابط السيرفر (Cloudflare Workers URL)</label>
+                  <input type="text" id="sPublicBaseUrl" class="input" placeholder="https://replyflow.your-subdomain.workers.dev" />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Webhook Verify Token</label>
+                    <input type="text" id="sVerifyToken" class="input" />
+                  </div>
+                  <div class="form-group">
+                    <label>وضع التشغيل</label>
+                    <select id="sMode" class="input">
+                      <option value="simulator">وضع التجربة (محاكي)</option>
+                      <option value="live">وضع مباشر (Meta API)</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">حفظ بيانات Meta</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>روابط الربط واختبار السيرفر</h3>
+              <div class="form-group" style="margin-top:10px;">
+                <label>OAuth Redirect URI (انسخه في Meta App):</label>
+                <div class="copy-code-row">
+                  <div class="code-box" id="oauthCallbackPreview">http://127.0.0.1:3456/auth/meta/callback</div>
+                  <button type="button" class="btn btn-sm btn-ghost" data-copy-el="oauthCallbackPreview">نسخ</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Webhook Callback URL (انسخه في Meta App):</label>
+                <div class="copy-code-row">
+                  <div class="code-box" id="webhookUrlPreview">http://127.0.0.1:3456/webhook</div>
+                  <button type="button" class="btn btn-sm btn-ghost" data-copy-el="webhookUrlPreview">نسخ</button>
+                </div>
+              </div>
+              <div style="margin-top:12px;">
+                <button type="button" class="btn btn-sm btn-ghost" id="runWebhookTestBtn">اختبار Webhook حقيقي</button>
+                <div id="webhookTestResult" class="hint" style="margin-top:8px;"></div>
+              </div>
+              <details class="advanced-settings">
+                <summary>أوامر النشر على Cloudflare</summary>
+                <div class="sub-card" style="margin-top:10px;">
+                  <strong style="font-size:13px;">أمر الرفع على Cloudflare Workers + D1:</strong>
+                  <div class="code-box" style="margin-top:8px;">npx wrangler d1 create replyflow-db<br>npx wrangler deploy</div>
+                  <small class="hint" style="margin:0;">شغال 24 ساعة مجانًا مع مجدول كل دقيقتين لتفريغ الطابور.</small>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="card" id="secondaryMetaAppsCard" style="margin-top:16px; display:none;">
+            <div class="card-header">
+              <h3>تطبيقات ميتا الإضافية المعزولة</h3>
+              <span class="usage-pill ok">مضاعفة حد ميتا ✓</span>
+            </div>
+            <p class="hint" style="margin:0 0 12px;">كل تطبيق إضافي له سقف مستقل ورابط Webhook مستقل، عشان كل حساب أو براند ياخد حصته كاملة بدون مشاركة الحد.</p>
+            <div id="secondaryMetaAppsList" class="usage-accounts-grid"></div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header">
+              <h3>النسخ الاحتياطي وإدارة البيانات</h3>
+            </div>
+            <p class="hint" style="margin:0 0 12px;">احفظ نسخة كاملة من كل الأوتوميشنز والحسابات والبيانات أو استعدها في أي وقت.</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <a href="/api/backup" class="btn btn-primary" style="text-decoration:none;">تحميل نسخة احتياطية (JSON)</a>
+              <label class="btn btn-ghost" style="cursor:pointer;">
+                استيراد نسخة احتياطية
+                <input type="file" id="importBackupFile" accept=".json" style="display:none;" />
+              </label>
+              <a href="/api/contacts/export.csv" class="btn btn-ghost" style="text-decoration:none;">تصدير العملاء (CSV)</a>
+              <button type="button" class="btn btn-danger-ghost" id="resetDemoBtn">إعادة ضبط البيانات</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: TEMPLATES GALLERY -->
+  <div class="modal-backdrop" id="templatesModal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>قوالب جاهزة بضغطة واحدة</h3>
+        <button type="button" class="btn btn-sm btn-ghost" id="closeTplModalBtn" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="tpl-modal-grid">
+          <button type="button" class="tpl-card" data-tpl="follow_link">
+            <span class="step-dot" style="background:#f59e0b"></span>
+            <div><strong>طلب فولو ← إرسال لينك</strong><small>رد على الكومنت + فحص فولو ذكي + رسالتين للمتابع القديم والجديد</small></div>
+          </button>
+          <button type="button" class="tpl-card" data-tpl="lead_whatsapp">
+            <span class="step-dot" style="background:#06b6d4"></span>
+            <div><strong>جمع واتساب ← إرسال ملف</strong><small>حفظ رقم العميل في قائمة العملاء + إرسال الرابط</small></div>
+          </button>
+          <button type="button" class="tpl-card" data-tpl="story_reply">
+            <span class="step-dot" style="background:#ec4899"></span>
+            <div><strong>رد تلقائي على الستوري</strong><small>رد تلقائي فوري في الخاص على تفاعلات الستوري</small></div>
+          </button>
+          <button type="button" class="tpl-card" data-tpl="dm_keyword">
+            <span class="step-dot" style="background:#7c3aed"></span>
+            <div><strong>رد تلقائي على رسائل الخاص</strong><small>رد فوري بأزرار عند إرسال كلمات محددة في الخاص</small></div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FULL-WIDTH INSTAGRAM MEDIA GALLERY PICKER (REELS & CAROUSELS) -->
+  <div class="modal-backdrop" id="mediaGalleryModal">
+    <div class="modal-card modal-gallery">
+      <div class="modal-header">
+        <div>
+          <h3 id="mediaGalleryTitle">اختر الريل أو الكاروسيل</h3>
+          <small class="hint" style="margin:0;">اضغط على صورة الفيديو أو الكاروسيل اللي عايز الأوتوميشن يشتغل على كومنتاته</small>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost" id="closeMediaGalleryBtn" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="gallery-toolbar">
+          <div class="gallery-filters" id="galleryFilters">
+            <button type="button" class="gfilter active" data-gf="all">الكل</button>
+            <button type="button" class="gfilter" data-gf="reel">ريلز (Reels)</button>
+            <button type="button" class="gfilter" data-gf="carousel">كاروسيل</button>
+            <button type="button" class="gfilter" data-gf="video">فيسبوك</button>
+          </div>
+          <div class="gallery-search-row">
+            <input type="text" id="gallerySearchInput" class="input input-sm" placeholder="ابحث في الريلز والكاروسيل..." />
+            <button type="button" class="btn btn-sm btn-ghost" id="gallerySyncNowBtn" title="سحب أحدث الريلز والكاروسيل بالترتيب"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>تحديث</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="galleryAddNewBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>إضافة</button>
+          </div>
+        </div>
+
+        <div id="galleryNewPostBox" class="sub-card" style="display:none; margin-bottom:14px;">
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:8px;">
+              <label>النوع</label>
+              <select id="galNewType" class="input input-sm" style="width:100%;">
+                <option value="reel">ريل (Reel)</option>
+                <option value="trial_reel">تريل ريل (Trial Reel)</option>
+                <option value="carousel">كاروسيل (Carousel)</option>
+                <option value="video">فيديو فيسبوك (Video)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label>عنوان الريل / الكاروسيل</label>
+              <input type="text" id="galNewTitle" class="input input-sm" style="width:100%;" placeholder="مثال: ريل أفضل 5 ألعاب مجانية" />
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn btn-sm btn-ghost" id="galCancelNewBtn">إلغاء</button>
+            <button type="button" class="btn btn-sm btn-primary" id="galSaveNewBtn">حفظ واختيار</button>
+          </div>
+        </div>
+
+        <div class="gal-trial-banner">
+          تقدر تختار <strong>ريل واحد أو أكتر من ريل وكاروسيل مع بعض</strong> في نفس الأوتوميشن (مرتّبين من الأحدث للأقدم). التريل ريلز بتظهر تلقائيًا مع الريلز أول ما ييجي عليها أول كومنت.
+        </div>
+        <div class="gallery-grid" id="mediaGalleryGrid"></div>
+      </div>
+      <div class="gallery-multi-footer" id="galleryMultiFooter" style="display:none;">
+        <div class="gal-sel-summary">
+          <span class="gal-sel-badge" id="galSelCount">0</span>
+          <span id="galSelText">اختر ريل أو أكتر...</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="btn btn-sm btn-ghost" id="galClearSelBtn">مسح الاختيار</button>
+          <button type="button" class="btn btn-sm btn-primary" id="galConfirmSelBtn">تأكيد الاختيار ✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DUPLICATE AUTOMATION -->
+  <div class="modal-backdrop" id="duplicateModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>نسخ الأوتوميشن على فيديو أو كاروسيل تاني</h3>
+        <button type="button" class="btn btn-sm btn-ghost" id="closeDupModalBtn" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+      <form id="duplicateForm" class="modal-body">
+        <div class="form-group">
+          <label>اسم النسخة الجديدة</label>
+          <input type="text" id="dupName" class="input" required />
+        </div>
+        <div class="form-group">
+          <label>الحساب المستهدف</label>
+          <select id="dupAccountId" class="input"></select>
+        </div>
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label style="margin:0;">اختر الريل أو الكاروسيل بالصورة</label>
+            <button type="button" class="mini-add-acc-btn" id="dupToggleNewPostBtn">+ محتوى جديد</button>
+          </div>
+          <div class="media-picker-grid dup-grid" id="dupPostGrid"></div>
+        </div>
+        <div id="dupNewPostFields" class="sub-card" style="display:none; margin-bottom:12px;">
+          <div class="form-row">
+            <div class="form-group">
+              <label>النوع</label>
+              <select id="dupNewPostType" class="input">
+                <option value="reel">ريل (Reel)</option>
+                <option value="carousel">كاروسيل (Carousel)</option>
+                <option value="video">فيديو (Video)</option>
+                <option value="post">بوست عادي</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>اسم الفيديو / الكاروسيل</label>
+              <input type="text" id="dupNewPostTitle" class="input" placeholder="مثال: كاروسيل أفضل ألعاب 2026" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelDupBtn">إلغاء</button>
+          <button type="submit" class="btn btn-primary">نسخ وفتح النودز</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AUTHORIZE / CONNECT ACCOUNT -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="authModalTitle">ربط حساب إنستجرام (Authorize)</h3>
+        <button type="button" class="btn btn-sm btn-ghost" id="closeAuthModalBtn" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+      <form id="quickAuthForm" class="modal-body">
+        <p class="hint">أضف أي عدد حسابات إنستجرام أو صفحات فيسبوك الآن. وعند إضافة `Meta App ID` في تبويب السيرفر، نفس الزر سيفتح شاشة موافقة Meta الرسمية تلقائيًا.</p>
+        <div class="form-group">
+          <label>المنصة</label>
+          <select id="authPlatformSelect" class="input">
+            <option value="instagram" data-platform="instagram">إنستجرام</option>
+            <option value="facebook" data-platform="facebook">صفحة فيسبوك</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="authHandleLabel">اسم الحساب (مثال: @your_account)</label>
+          <input type="text" id="authHandleInput" class="input" required placeholder="@username" />
+        </div>
+        <div class="form-group">
+          <label>وصف مختصر (اختياري)</label>
+          <input type="text" id="authNameInput" class="input" placeholder="مثال: حسابي الرئيسي" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="openMetaSetupBtn">ضبط Meta OAuth</button>
+          <button type="submit" class="btn btn-primary">Authorize وربط الحساب</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: COMMAND PALETTE (Ctrl+K) -->
+  <div class="modal-backdrop" id="cmdPaletteModal">
+    <div class="modal-card cmd-modal">
+      <div class="cmd-input-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="cmdSearchInput" placeholder="اكتب للانتقال لأي صفحة أو أوتوميشن أو أمر سريع..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div class="cmd-results" id="cmdResults"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CRM CONTACT PROFILE, LABELS & NOTES -->
+  <div class="modal-backdrop" id="contactModal">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 id="contactModalTitle">ملف العميل</h3>
+        <button type="button" class="btn btn-sm btn-ghost" id="closeContactModalBtn" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+      <form id="contactEditForm" class="modal-body">
+        <div class="form-row" id="ceCreateFields" style="display:none;">
+          <div class="form-group">
+            <label>اسم الحساب</label>
+            <input type="text" id="ceUsername" class="input" dir="ltr" placeholder="username" />
+          </div>
+          <div class="form-group">
+            <label>المنصة</label>
+            <select id="cePlatform" class="input">
+              <option value="instagram" data-platform="instagram">إنستجرام</option>
+              <option value="facebook" data-platform="facebook">فيسبوك</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>رقم الواتساب</label>
+            <input type="text" id="ceWhatsapp" class="input" placeholder="010..." />
+          </div>
+          <div class="form-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" dir="ltr" id="ceEmail" class="input" placeholder="name@example.com" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>التصنيفات <span class="label-sub-hint">اضغط على أي تصنيف جاهز أو اكتب تصنيف جديد واضغط Enter</span></label>
+          <div class="ce-preset-tags" id="cePresetTags">
+            <button type="button" class="ce-preset-chip" data-ptag="عميل مهم">عميل مهم</button>
+            <button type="button" class="ce-preset-chip" data-ptag="مهتم بالعروض">مهتم بالعروض</button>
+            <button type="button" class="ce-preset-chip" data-ptag="متابع نشط">متابع نشط</button>
+            <button type="button" class="ce-preset-chip" data-ptag="طلب إعلان">طلب إعلان</button>
+            <button type="button" class="ce-preset-chip" data-ptag="تواصل لاحقاً">تواصل لاحقاً</button>
+          </div>
+          <div class="ce-tags-box" id="ceTagsBox">
+            <div class="ce-tags-chips" id="ceTagsChips"></div>
+            <input type="text" id="ceTagAddInput" class="ce-tag-input" placeholder="اكتب تصنيف جديد واضغط Enter..." autocomplete="off" />
+          </div>
+          <input type="hidden" id="ceTags" />
+        </div>
+        <div class="form-group">
+          <label>ملاحظات داخلية (تظهرلك أنت بس)</label>
+          <textarea id="ceNotes" class="input" rows="2" placeholder="مثلاً: طلب تعاون إعلاني، أو مهتم بمحتوى معين..."></textarea>
+        </div>
+        <div class="ce-toggles-row">
+          <label class="checkbox-row"><input type="checkbox" id="ceIsFollower" /><span>متابع للحساب</span></label>
+          <label class="checkbox-row"><input type="checkbox" id="ceStarred" /><span>عميل مميز بنجمة</span></label>
+        </div>
+        <div class="ce-history-box" id="ceHistoryBox" style="display:none;">
+          <div class="ce-history-title">آخر تفاعلات الشخص ده</div>
+          <div id="ceHistoryList" class="ce-history-list"></div>
+        </div>
+        <div class="modal-actions" style="justify-content:space-between; margin-top:14px;">
+          <button type="button" class="btn btn-sm btn-danger-ghost" id="ceDeleteBtn">حذف العميل</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-ghost" id="ceOpenChatBtn" style="display:none;">فتح الشات</button>
+            <a id="ceWaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost" style="display:none; text-decoration:none;">فتح واتساب</a>
+            <button type="submit" class="btn btn-sm btn-primary" id="ceSaveBtn">حفظ التعديلات</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LOG ENTRY FULL DETAILS -->
+  <div class="modal-backdrop" id="logDetailModal">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 id="logDetailTitle">تفاصيل العملية</h3>
+        <button type="button" class="btn btn-sm btn-ghost" id="closeLogDetailBtn" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+      <div class="modal-body" id="logDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOM CLEAN CONFIRM DIALOG (#93 — replaces browser confirm()) -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-card" style="max-width:390px;">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle">تأكيد الإجراء</h3>
+        <button type="button" class="btn btn-sm btn-ghost" id="confirmCancelX" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMsg" style="font-size:13.5px; color:var(--text-2); margin-bottom:16px;"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="confirmNoBtn">إلغاء</button>
+          <button type="button" class="btn btn-danger-solid" id="confirmYesBtn">تأكيد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KEYBOARD SHORTCUTS GUIDE (#49) -->
+  <div class="modal-backdrop" id="shortcutsModal">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-header">
+        <h3>اختصارات الكيبورد السريعة</h3>
+        <button type="button" class="btn btn-sm btn-ghost" id="closeShortcutsBtn" aria-label="إغلاق"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+      <div class="modal-body shortcuts-list">
+        <div class="sc-row"><span>بحث وانتقال سريع</span><kbd>Ctrl + K</kbd></div>
+        <div class="sc-row"><span>حفظ الأوتوميشن</span><kbd>Ctrl + S</kbd></div>
+        <div class="sc-row"><span>تراجع / إعادة في النودز</span><kbd>Ctrl + Z / Y</kbd></div>
+        <div class="sc-row"><span>توسيط وملاءمة النودز</span><kbd>F</kbd></div>
+        <div class="sc-row"><span>وضع التركيز الكامل (Zen)</span><kbd>Z</kbd></div>
+        <div class="sc-row"><span>حذف النود المحدد</span><kbd>Delete</kbd></div>
+        <div class="sc-row"><span>إغلاق أي نافذة</span><kbd>ESC</kbd></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (#89) -->
+  <nav class="mobile-bottom-nav" aria-label="التنقّل السريع" id="mobileBottomNav">
+    <button type="button" class="mb-item active" data-view="dashboard"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>الرئيسية</button>
+    <button type="button" class="mb-item" data-view="automations"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h5a4 4 0 0 1 4 4v5"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6"/></svg>الأوتوميشنز</button>
+    <button type="button" class="mb-item" data-view="inbox"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>الرسايل</button>
+    <button type="button" class="mb-item" data-view="usage"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>الاستهلاك</button>
+    <button type="button" class="mb-item" data-view="settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>الإعدادات</button>
+  </nav>
+
+  <!-- UNIFIED CUSTOM RIGHT-CLICK CONTEXT MENU -->
+  <div class="rf-context-menu" id="rfContextMenu"></div>
+
+  <div class="toast" id="toast"><span id="toastMsg"></span><button type="button" class="toast-undo-btn" id="toastUndoBtn" style="display:none;">تراجع</button></div>
+  <script src="/flow-builder.js?v=1.0.0"></script>
+  <script src="/app.js?v=1.0.0"></script>
+  <script src="/tutorial.js?v=1.0.0"></script>
+  <script type="module">
+    const reply = window;
+    const chart = document.querySelector('#analyticsChart');
+    const plot = document.querySelector('.weekly-plot');
+    const metricTabs = document.querySelectorAll('.chart-legend button');
+    const viewButtons = document.querySelectorAll('.plot-style button');
+    const series = ['comments', 'dms', 'follows'];
+    const sampleNames = ['الكومنتات', 'الرسائل', 'المتابعات'];
+    const sourceToggle = document.querySelector('#chartSource');
+    let showSample = false;
+    function recentEntries() {
+        const now = new Date();
+        const days = Array.from({ length: 7 }, (_, index) => {
+            const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + index);
+            return {
+                date: date.toDateString(),
+                day: date.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long' }),
+                counts: [0, 0, 0],
+            };
+        });
+        for (const entry of reply.state?.logs ?? []) {
+            const date = new Date(entry.timestamp).toDateString();
+            const day = days.find((item) => item.date === date);
+            const index = ['success', 'error', 'ignored'].indexOf(entry.status);
+            if (day && index >= 0)
+                day.counts[index]++;
+        }
+        return days;
+    }
+    let metricIndex = 0;
+    let bars = false;
+    function svgElement(tag, attributes) {
+        const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [key, value] of Object.entries(attributes))
+            element.setAttribute(key, String(value));
+        return element;
+    }
+    function drawWeek() {
+        if (!plot.clientWidth)
+            return;
+        const recent = recentEntries();
+        const sample = reply.state?.dailyStats;
+        const hasSample = Array.isArray(sample) && sample.length > 0;
+        const hasActivity = recent.some((day) => day.counts.some((value) => value > 0));
+        const demo = hasSample && (showSample || !hasActivity);
+        const data = demo
+            ? sample.map((row) => ({
+                day: row.day,
+                counts: series.map((key) => Math.max(0, Number(row[key]) || 0)),
+            }))
+            : recent;
+        const names = demo ? sampleNames : ['ناجحة', 'أخطاء', 'متجاهلة'];
+        const heading = document.querySelector('#weekHeading');
+        heading.textContent = demo ? 'أداء التفاعل' : 'سجل آخر 7 أيام';
+        sourceToggle.disabled = !hasActivity || !hasSample;
+        sourceToggle.classList.toggle('sample', demo);
+        sourceToggle.textContent = demo ? 'بيانات تجريبية' : 'كل الحسابات · السجل المتاح';
+        sourceToggle.title = sourceToggle.disabled ? '' : demo ? 'عرض سجل العمليات' : 'عرض مثال التفاعل';
+        metricTabs.forEach((button, index) => (button.querySelector('span').textContent = names[index]));
+        if (!data.length) {
+            plot.replaceChildren();
+            return;
+        }
+        const width = plot.clientWidth;
+        const height = plot.clientHeight;
+        const bottom = height - 34;
+        const right = width - (width < 400 ? 18 : 26);
+        const left = 40;
+        const values = data.map((row) => row.counts[metricIndex]);
+        const peak = Math.max(1, ...values);
+        const step = Math.ceil(peak / 4 / (peak > 20 ? 5 : 1)) * (peak > 20 ? 5 : 1);
+        const xGap = (right - left) / Math.max(1, data.length - 1);
+        const svg = svgElement('svg', { width: '100%', height: '100%', 'aria-hidden': 'true' });
+        const gradient = svgElement('linearGradient', { id: 'area-ink', x1: 0, x2: 0, y1: 0, y2: 1 });
+        gradient.append(svgElement('stop', { offset: '0%', 'stop-color': 'currentColor', 'stop-opacity': 0.38 }), svgElement('stop', { offset: '100%', 'stop-color': 'currentColor', 'stop-opacity': 0.012 }));
+        const defs = svgElement('defs', {});
+        defs.append(gradient);
+        svg.append(defs);
+        const baseline = (value) => bottom - ((bottom - 16) * value) / (step * 4);
+        for (let i = 0; i <= 4; i++) {
+            const y = baseline(step * i);
+            const text = svgElement('text', { x: 0, y: y + 4 });
+            text.textContent = String(step * i);
+            svg.append(text, svgElement('line', { x1: left, y1: y, x2: right, y2: y, class: 'grid-line' }));
+        }
+        const points = values.map((value, i) => ({
+            x: data.length === 1 ? width / 2 : left + i * xGap,
+            y: baseline(value),
+        }));
+        const line = points.reduce((path, { x, y }, i) => {
+            if (i === 0)
+                return 'M' + x + ' ' + y;
+            // Flat tangents keep the curve inside each pair of observed values.
+            const previous = points[i - 1];
+            const bend = xGap * 0.4;
+            return (path +
+                ' C' +
+                (previous.x + bend) +
+                ' ' +
+                previous.y +
+                ' ' +
+                (x - bend) +
+                ' ' +
+                y +
+                ' ' +
+                x +
+                ' ' +
+                y);
+        }, '');
+        if (!bars) {
+            svg.append(svgElement('path', {
+                d: line + ' L' + points[points.length - 1].x + ' ' + bottom + ' H' + points[0].x + ' Z',
+                fill: 'url(#area-ink)',
+            }), svgElement('path', { d: line, fill: 'none', stroke: 'currentColor', 'stroke-width': 3 }));
+        }
+        const layers = document.createDocumentFragment();
+        layers.append(svg);
+        points.forEach(({ x, y }, i) => {
+            const reading = data[i];
+            const day = String(reading.day);
+            const label = svgElement('text', { x, y: height - 6, 'text-anchor': 'middle' });
+            label.textContent = day;
+            const barWidth = Math.min(36, xGap * 0.58);
+            svg.append(label, bars
+                ? svgElement('rect', {
+                    x: x - barWidth / 2,
+                    y,
+                    width: barWidth,
+                    height: bottom - y,
+                    rx: 6,
+                    fill: 'currentColor',
+                })
+                : svgElement('circle', {
+                    cx: x,
+                    cy: y,
+                    r: 4,
+                    fill: 'var(--surface)',
+                    stroke: 'currentColor',
+                    'stroke-width': 2.5,
+                }));
+            const target = document.createElement('button');
+            target.type = 'button';
+            target.className = 'reading';
+            target.style.left = x + 'px';
+            target.style.width = Math.min(65, xGap) + 'px';
+            target.style.setProperty('--point', y + 'px');
+            const panel = document.createElement('span');
+            panel.className = 'reading-values';
+            panel.dir = 'rtl';
+            panel.style.left = Math.min(width - 158, Math.max(0, x - 76)) - x + 'px';
+            panel.textContent = day;
+            names.forEach((name, index) => {
+                const row = document.createElement('span');
+                const value = document.createElement('bdi');
+                value.textContent = String(reading.counts[index]);
+                row.append(name, value);
+                panel.append(row);
+            });
+            target.append(panel);
+            target.addEventListener('click', () => target.focus());
+            target.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape')
+                    target.blur();
+            });
+            layers.append(target);
+        });
+        chart.hidden = true;
+        plot.style.setProperty('--plot-color', ['var(--jade)', demo ? 'var(--blue)' : 'var(--danger)', 'var(--gold)'][metricIndex]);
+        plot.replaceChildren(layers);
+    }
+    sourceToggle.addEventListener('click', () => {
+        showSample = !showSample;
+        drawWeek();
+    });
+    metricTabs.forEach((tab, index) => tab.addEventListener('click', () => {
+        metricIndex = index;
+        metricTabs.forEach((button) => button.setAttribute('aria-pressed', String(button === tab)));
+        drawWeek();
+    }));
+    viewButtons.forEach((button, index) => button.addEventListener('click', () => {
+        bars = index === 1;
+        viewButtons.forEach((option) => option.setAttribute('aria-pressed', String(button === option)));
+        drawWeek();
+    }));
+    // Existing API refreshes replace child lists, including after account switches.
+    new MutationObserver(drawWeek).observe(chart, { childList: true });
+    new ResizeObserver(drawWeek).observe(plot);
+    drawWeek();
+    // Miniatures use the saved graph, including branches and disconnected steps.
+    const glyphs = {
+        trigger: 'M14 2 4 14h7l-1 8 10-13h-7z',
+        public_reply: 'M4 4h16v12H9l-5 4z M8 9h8m-8 3h4',
+        opening_dm: 'M4 5h16v14H4z M4 6l8 7 8-7',
+        follow_gate: 'M9 4a4 4 0 1 0 .01 8A4 4 0 0 0 9 4M2 20a7 7 0 0 1 14 0m-1-9 2 2 5-6',
+        dm_message: 'M2 10 22 2l-8 20-4-8z M10 14 22 2',
+        delay: 'M12 3a9 9 0 1 0 .01 18A9 9 0 0 0 12 3M12 7v5l4 2',
+        followup_dm: 'M9 4 3 10l6 6 M3 10h10q8 0 8 10',
+        ab_split: 'M21 12H12L7 5H2m10 7-5 7H2',
+        add_tag: 'M3 3h9l9 9-9 9-9-9zM8 8h.1',
+    };
+    function drawCards() {
+        const autos = new Map((reply.state?.automations ?? []).map((auto) => [auto.id, auto]));
+        const posts = new Map((reply.state?.posts ?? []).map((post) => [post.id, post]));
+        document.querySelectorAll('.auto-card[data-autoid]').forEach((card) => {
+            const auto = autos.get(card.dataset.autoid);
+            const flow = auto?.flow;
+            const row = card.querySelector('.flow-breadcrumb');
+            if (!auto || !flow?.nodes?.length || !row || row.querySelector('.miniature'))
+                return;
+            const trigData = flow.nodes.find((n) => n.type === 'trigger')?.data || {};
+            const isStoryCard = (trigData.channel || auto.channel) === 'story_reply';
+            const post = isStoryCard ? null : posts.get(auto.postIds?.[0] || auto.postId || '');
+            if (isStoryCard && card.querySelector('.auto-card-thumb')) {
+                const caption = document.createElement('div');
+                caption.className = 'media-caption';
+                const type = document.createElement('span');
+                const title = document.createElement('strong');
+                type.textContent = 'ستوري';
+                title.textContent = (trigData.storyId && trigData.storyId !== 'story_all')
+                    ? (trigData.storyLabel || 'ستوري محددة')
+                    : 'كل الستوريز النشطة';
+                caption.append(type, title);
+                card.append(caption);
+            } else if (post && card.querySelector('.auto-card-thumb')) {
+                const caption = document.createElement('div');
+                caption.className = 'media-caption';
+                const type = document.createElement('span');
+                const title = document.createElement('strong');
+                type.textContent = post.type === 'reel' ? 'ريل' : post.type === 'carousel' ? 'كاروسيل' : 'فيديو';
+                title.textContent = post.title;
+                caption.append(type, title);
+                card.append(caption);
+            }
+            const nodes = flow.nodes;
+            const x = nodes.map((n) => Number(n.x) || 0), y = nodes.map((n) => Number(n.y) || 0);
+            const scale = (values, extent) => {
+                const lo = Math.min(...values), span = Math.max(...values) - lo;
+                return values.map((value) => (span ? ((value - lo) * extent) / span : extent / 2));
+            };
+            const xx = scale(x, 250), yy = scale(y, 40);
+            // Separate nearby branches even on a small preview.
+            const size = Math.min(1, 6 / nodes.length);
+            const points = new Map();
+            nodes.forEach((n, i) => {
+                let x = xx[i] + 21, y = yy[i] + 20;
+                const used = Array.from(points.values());
+                const free = (cx, cy) => used.every((p) => Math.abs(cx - p.x) >= 34 * size || Math.abs(cy - p.y) >= 34 * size);
+                if (!free(x, y)) {
+                    const slots = [20, 60].flatMap((cy) => Array.from({ length: 8 }, (_, j) => ({ x: 20 + j * 36, y: cy })));
+                    const distance = (slot) => Math.hypot(slot.x - x, slot.y - y);
+                    const other = slots.sort((a, b) => distance(a) - distance(b)).find((p) => free(p.x, p.y));
+                    if (other) {
+                        x = other.x;
+                        y = other.y;
+                    }
+                }
+                points.set(n.id, { x, y });
+            });
+            const graphic = svgElement('svg', { viewBox: '0 0 292 80', 'aria-hidden': 'true' });
+            for (const edge of flow.edges ?? []) {
+                const a = points.get(edge.from), b = points.get(edge.to);
+                if (!a || !b)
+                    continue;
+                const mid = (a.x + b.x) / 2;
+                graphic.append(svgElement('path', {
+                    d: 'M' +
+                        a.x +
+                        ' ' +
+                        a.y +
+                        ' C' +
+                        mid +
+                        ' ' +
+                        a.y +
+                        ' ' +
+                        mid +
+                        ' ' +
+                        b.y +
+                        ' ' +
+                        b.x +
+                        ' ' +
+                        b.y,
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    'stroke-width': 1.8,
+                }));
+            }
+            nodes.forEach((n) => {
+                const p = points.get(n.id);
+                const group = svgElement('g', {
+                    transform: 'translate(' + p.x + ' ' + p.y + ') scale(' + Math.max(0.45, size) + ')',
+                    class: 'mini-' + n.type,
+                });
+                const caption = svgElement('title', {});
+                caption.textContent = n.title || n.type;
+                group.append(caption, svgElement('rect', {
+                    x: -15,
+                    y: -15,
+                    width: 30,
+                    height: 30,
+                    rx: 9,
+                    stroke: 'currentColor',
+                    fill: 'var(--surface)',
+                }), svgElement('path', {
+                    d: glyphs[n.type] || 'M4 4h16v16H4zM8 9h8m-8 5h5',
+                    transform: 'translate(-8.4 -8.4) scale(.7)',
+                    stroke: 'currentColor',
+                    'stroke-width': 2,
+                    'stroke-linejoin': 'round',
+                    'stroke-linecap': 'round',
+                    fill: 'none',
+                }));
+                graphic.append(group);
+            });
+            const preview = document.createElement('button');
+            preview.type = 'button';
+            preview.className = 'miniature';
+            preview.setAttribute('aria-label', 'فتح مسار ' + nodes.map((n) => n.title || n.type).join('، '));
+            preview.title = 'فتح المسار في الاستوديو';
+            preview.append(graphic);
+            preview.onclick = () => card.querySelector('.auto-card-actions .btn-primary')?.click();
+            row.prepend(preview);
+        });
+    }
+    new MutationObserver(drawCards).observe(document.getElementById('automationsList'), { childList: true });
+    drawCards();
+    // Navigate through existing selection and minimap controls, never editing flow data.
+    const layer = document.getElementById('flowNodesLayer');
+    const navigatorBox = document.querySelector('.step-navigator');
+    const search = document.querySelector('#stepSearch');
+    const indexButton = document.getElementById('stepIndex');
+    const results = document.getElementById('stepResults');
+    const compact = document.getElementById('compactFlowBtn');
+    function closeResults() {
+        results.hidden = true;
+        indexButton.setAttribute('aria-expanded', 'false');
+        search.value = '';
+    }
+    function stepList() {
+        return Array.from(layer.querySelectorAll('.flow-node'));
+    }
+    function updateNavigator() {
+        const nodes = stepList();
+        indexButton.querySelector('span').textContent = String(nodes.length);
+        compact.setAttribute('aria-pressed', String(!!nodes[0]?.classList.contains('compact')));
+        if (!results.hidden)
+            showResults();
+    }
+    function showResults() {
+        results.hidden = false;
+        indexButton.setAttribute('aria-expanded', 'true');
+        results.replaceChildren();
+        const q = search.value.toLowerCase().trim();
+        stepList().forEach((node, i) => {
+            const label = node.querySelector('.node-title-text')?.textContent || 'خطوة ' + (i + 1);
+            if (!label.toLowerCase().includes(q) && String(i + 1) !== q)
+                return;
+            const button = document.createElement('button');
+            button.type = 'button';
+            const icon = node.querySelector('.node-icon-box');
+            if (icon)
+                button.append(icon.cloneNode(true));
+            button.append(label);
+            button.setAttribute('aria-current', String(node.classList.contains('selected')));
+            button.onclick = () => {
+                closeResults();
+                const map = document.getElementById('flowMinimap');
+                const dot = map.querySelectorAll('.mm-dot')[i]?.getBoundingClientRect();
+                node.click();
+                if (dot?.width)
+                    map.dispatchEvent(new MouseEvent('click', {
+                        clientX: dot.left + dot.width / 2,
+                        clientY: dot.top + dot.height / 2,
+                    }));
+                indexButton.focus({ preventScroll: true });
+            };
+            results.append(button);
+        });
+        if (!results.childElementCount)
+            results.textContent = 'مفيش خطوة بالاسم ده';
+    }
+    new MutationObserver(updateNavigator).observe(layer, { childList: true });
+    indexButton.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+    });
+    indexButton.onclick = (event) => {
+        event.stopPropagation();
+        if (results.hidden) {
+            search.value = '';
+            showResults();
+            search.focus({ preventScroll: true });
+        }
+        else
+            closeResults();
+    };
+    search.oninput = search.onclick = showResults;
+    navigatorBox.onkeydown = (event) => {
+        if (event.key === 'Escape') {
+            closeResults();
+            indexButton.focus();
+            event.stopPropagation();
+            return;
+        }
+        const options = Array.from(results.querySelectorAll('button'));
+        const i = options.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (results.hidden) {
+                showResults();
+                return;
+            }
+            if (event.key === 'ArrowUp' && i <= 0)
+                search.focus();
+            else
+                options[event.key === 'ArrowDown' ? i + 1 : i - 1]?.focus();
+        }
+        if (event.key === 'Enter' && event.target === search) {
+            if (results.hidden)
+                showResults();
+            results.querySelector('button')?.click();
+        }
+    };
+    document.addEventListener('pointerdown', (event) => {
+        if (!results.hidden && !navigatorBox.contains(event.target))
+            closeResults();
+    });
+    navigatorBox.addEventListener('focusout', (event) => {
+        if (event.relatedTarget && !navigatorBox.contains(event.relatedTarget))
+            closeResults();
+    });
+    compact.addEventListener('click', closeResults);
+    updateNavigator();
+    // Draft suggestions only (if simulator exists)
+    const strip = document.getElementById('simMediaStrip');
+    const hints = document.getElementById('keywordHints');
+    if (strip && hints) {
+      function suggestKeywords() {
+        hints.replaceChildren();
+        const selected = strip.querySelector('.selected[data-simpost]');
+        if (!selected) return;
+        const id = selected.dataset.simpost;
+        const words = new Set();
+        for (const auto of reply.state?.automations ?? []) {
+          if (!auto.active) continue;
+          const trigger = auto.flow?.nodes?.find((node) => node.type === 'trigger')?.data ?? auto;
+          const ids = trigger.postIds?.length ? trigger.postIds : [trigger.postId || auto.postId || ''];
+          if (!ids.some((key) => [id, 'post_next'].includes(key))) continue;
+          const expiry = trigger.expiresAt || auto.expiresAt;
+          if (expiry && Date.parse(expiry) < Date.now()) continue;
+          if ((trigger.triggerType || auto.triggerType) === 'any') continue;
+          for (const word of trigger.keywords || auto.keywords || [])
+            if (word.trim()) words.add(word);
+        }
+        if (words.size) hints.append('جرّب كلمة');
+        Array.from(words).slice(0, 5).forEach((word) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = word;
+          button.onclick = () => {
+            const input = document.querySelector('#simCommentInput');
+            if (input) { input.value = word; input.focus(); }
+          };
+          hints.append(button);
+        });
+      }
+      new MutationObserver(suggestKeywords).observe(strip, { childList: true });
+      suggestKeywords();
+    }
+    // The default theme is green until a custom color has been chosen.
+    function reflectDefaultAccent() {
+        if (document.documentElement.style.getPropertyValue('--primary'))
+            return;
+        document.querySelectorAll('#accentSwatches .swatch').forEach((swatch) => {
+            swatch.classList.toggle('active', swatch.dataset.accent === '#059669');
+        });
+    }
+    if (document.readyState === 'complete')
+        reflectDefaultAccent();
+    else
+        window.addEventListener('load', reflectDefaultAccent, { once: true });
+    export {};
+
+  </script>
+</body>
+</html>

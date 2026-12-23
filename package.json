@@ -1,0 +1,15 @@
+{
+  "name": "replyflow",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Free, self-hosted Instagram & Facebook Comment-to-DM and Story Reply automation on Cloudflare Workers + D1 — with Visual Flow Builder, Smart Follow Check, and Rate-Limit Protection.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "test": "node tests/stress-test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

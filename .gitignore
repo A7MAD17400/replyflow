@@ -1,0 +1,14 @@
+# Personal Cloudflare config (keep your real D1/KV IDs private!)
+wrangler.jsonc
+
+# Local tooling & dependencies
+.wrangler/
+node_modules/
+
+# Environment & local data
+.env
+.env.*
+data/
+*.log
+.DS_Store
+Thumbs.db
