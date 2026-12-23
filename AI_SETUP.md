@@ -18,10 +18,10 @@ Your job is to deploy a **100% private, free 24/7 instance of ReplyFlow** on the
 Check if `wrangler.example.jsonc` and `src/worker.js` exist in the current workspace.
 - If **NOT**, clone the repository first and `cd` into it:
   ```bash
-  git clone https://github.com/A7MAD17400/replyflow.git
+  git clone https://github.com/replyflowapp/replyflow.git
   cd replyflow
   ```
-  *(If `git` is not installed, download and extract `https://github.com/A7MAD17400/replyflow/archive/refs/heads/main.zip`.)*
+  *(If `git` is not installed, download and extract `https://github.com/replyflowapp/replyflow/archive/refs/heads/main.zip`.)*
 
 ---
 

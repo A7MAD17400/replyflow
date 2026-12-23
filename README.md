@@ -2,7 +2,7 @@
 
 **Comment-to-DM · Story Reply Automation · Smart Follow Check · Visual Flow Builder · `$0/month` on Cloudflare Free**
 
-🌐 **Interactive Showcase Website:** [a7mad17400.github.io/replyflow](https://a7mad17400.github.io/replyflow/)
+🌐 **Interactive Showcase Website:** [replyflowapp.github.io](https://replyflowapp.github.io/)
 
 > ✨ **Zero Downloads · Zero Coding!** Just copy **1 prompt** below and paste it into any AI Agent (**Antigravity**, **Cursor**, **Claude Code**, **Codex**, **Windsurf**). The AI clones this repo and deploys your own private 24/7 site on Cloudflare's Free Plan (`$0/month`) in ~5 minutes!
 
@@ -13,7 +13,7 @@
 كل اللي محتاجه بس **مساعد ذكاء اصطناعي (AI Agent)** وحساب **Cloudflare مجاني (بدون فيزا)**. انسخ الجملة دي وابعتها للذكاء الاصطناعي:
 
 ```text
-حمّل مشروع https://github.com/A7MAD17400/replyflow.git واقرأ ملف AI_SETUP.md، وظبّط لي ReplyFlow وارفعه على حسابي المجاني في Cloudflare خطوة بخطوة، وبعدها اشرحلي بالعربي ببساطة إزاي أربط حساب إنستجرام.
+حمّل مشروع https://github.com/replyflowapp/replyflow.git واقرأ ملف AI_SETUP.md، وظبّط لي ReplyFlow وارفعه على حسابي المجاني في Cloudflare خطوة بخطوة، وبعدها اشرحلي بالعربي ببساطة إزاي أربط حساب إنستجرام.
 ```
 
 > 🎯 المساعد هيسحب الكود من GitHub، ويعملك قاعدة البيانات المجانية، ويرفع موقعك الخاص شغّال 24 ساعة — وأول ما تفتح الموقع هيظهرلك **دليل مرئي تفاعلي** وفيه زر تحويل فوري لـ **العربية**.
@@ -25,7 +25,7 @@
 All you need is any **AI Agent** and a free **Cloudflare** account (no credit card). Copy and paste this single prompt:
 
 ```text
-Clone https://github.com/A7MAD17400/replyflow.git, read AI_SETUP.md, and set up & deploy ReplyFlow to my free Cloudflare account step by step. Then guide me through connecting my Instagram account.
+Clone https://github.com/replyflowapp/replyflow.git, read AI_SETUP.md, and set up & deploy ReplyFlow to my free Cloudflare account step by step. Then guide me through connecting my Instagram account.
 ```
 
 ---
@@ -44,7 +44,7 @@ Clone https://github.com/A7MAD17400/replyflow.git, read AI_SETUP.md, and set up 
 <summary><b>🛠️ Manual Setup (For Developers — Click to Expand)</b></summary>
 
 ```bash
-git clone https://github.com/A7MAD17400/replyflow.git
+git clone https://github.com/replyflowapp/replyflow.git
 cd replyflow
 npx wrangler login
 npx wrangler d1 create replyflow-db
