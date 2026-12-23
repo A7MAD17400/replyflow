@@ -1655,4 +1655,46 @@ await runTest('23. Never-Hit-100% Ceiling Guard (5-10m Cooldown + Single-Job P1/
   return { singleProbeCallOnly: true, p3HeldBack: true, fiveMinCooldownVerified: true };
 });
 
-console.log('\n🎉 ALL 23 ISOLATED STRESS, MULTI-APP, STORY REPLY, ECO MODE, DM-FIRST, PRIORITY, POSTBACK, BUTTON GUARD, TEMPLATE, NESTED-REPLY, FOLLOW-CAP, BACKUP, TOKEN-190, BYPASS & NEVER-100% TESTS PASSED!');
+// SCENARIO 24: Post-60m Cooldown Expiry Unlocks Lonely Priority-3 Deferred Reply (No Permanent Deadlock!)
+await runTest('24. Post-60m Cooldown Expiry Unlocks Lonely Priority-3 Deferred Reply', async (mock) => {
+  const { env, dbMock } = await seedEnv();
+  const now = Date.now();
+  const seventyMinAgo = now - 70 * 60 * 1000;
+
+  // App hit 98% over an hour ago (blocked_until expired, backoff_level=1, updated_at = 70m ago)
+  await dbMock.prepare(
+    `INSERT OR REPLACE INTO rate_limit_state
+      (scope, call_count_pct, cpu_pct, total_time_pct, estimated_regain_min, blocked_until, block_reason, backoff_level, last_header_json, updated_at)
+     VALUES ('app', 98, 0, 98, 0, ?, 'App usage 98%', 1, '{}', ?)`
+  ).bind(seventyMinAgo + 600000, seventyMinAgo).run();
+
+  // Only a lonely Priority-3 deferred public reply remains in the queue (zero P1/P2 jobs)
+  await dbMock.prepare(
+    `INSERT INTO delivery_queue (id, comment_id, account_id, automation_id, automation_name, post_id, username, comment_text, comment_created_at, public_reply_text, dm_payload_json, status, priority, public_reply_done, dm_done, retries, next_run_at, lease_until, lease_owner, last_error, created_at, updated_at)
+     VALUES ('q_p3_lonely', 'cmt_p3_lonely', 'acc_a', 'auto_a', 'Demo', 'reel_1', 'fan_lonely', 'test', ?, 'Public reply after cooldown', NULL, 'pending', 3, 0, 1, 0, ?, 0, '', 'deferred', ?, ?)`
+  ).bind(seventyMinAgo, seventyMinAgo + 300000, seventyMinAgo, seventyMinAgo).run();
+
+  const origFetch = globalThis.fetch;
+  let replyCalls = 0;
+  globalThis.fetch = async () => {
+    replyCalls += 1;
+    return new Response(JSON.stringify({ id: 'rep_ok' }), {
+      status: 200,
+      headers: {
+        'content-type': 'application/json',
+        'x-app-usage': JSON.stringify({ call_count: 1, total_cputime: 0, total_time: 1 })
+      }
+    });
+  };
+
+  await runCron(env);
+  globalThis.fetch = origFetch;
+
+  assert.equal(replyCalls, 1, 'Lonely Priority-3 job MUST drain automatically once Meta 60-min window cools down!');
+  const statusAfter = (await dbMock.prepare("SELECT status FROM delivery_queue WHERE id = 'q_p3_lonely'").first()).status;
+  assert.equal(statusAfter, 'done', 'Priority-3 job MUST complete as done (no infinite hot-probe deadlock)!');
+
+  return { lonelyP3Drained: true, deadlockPrevented: true };
+});
+
+console.log('\n🎉 ALL 24 ISOLATED STRESS, MULTI-APP, STORY REPLY, ECO MODE, DM-FIRST, PRIORITY, POSTBACK, BUTTON GUARD, TEMPLATE, NESTED-REPLY, FOLLOW-CAP, BACKUP, TOKEN-190, BYPASS, NEVER-100% & POST-60M-UNLOCK TESTS PASSED!');

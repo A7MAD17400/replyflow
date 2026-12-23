@@ -215,8 +215,11 @@ export async function checkRateGate(env, { accountId = '', metaAppKey = 'primary
 
   const appMaxPct = appState ? Math.max(Number(appState.call_count_pct || 0), Number(appState.cpu_pct || 0), Number(appState.total_time_pct || 0)) : 0;
   const accMaxPct = accState ? Math.max(Number(accState.call_count_pct || 0), Number(accState.cpu_pct || 0), Number(accState.total_time_pct || 0)) : 0;
-  const appWasBlockedAndExpired = appState && Number(appState.blocked_until || 0) <= now && Number(appState.backoff_level || 0) > 0;
-  const accWasBlockedAndExpired = accState && Number(accState.blocked_until || 0) <= now && Number(accState.backoff_level || 0) > 0;
+  const HOT_PROBE_WINDOW_MS = 60 * 60 * 1000; // Meta's 60-min rolling window; after 60m of silence, pressure has fully cooled to 0%
+  const appHotRecent = !!(appState && (now - Number(appState.updated_at || 0)) < HOT_PROBE_WINDOW_MS);
+  const accHotRecent = !!(accState && (now - Number(accState.updated_at || 0)) < HOT_PROBE_WINDOW_MS);
+  const appWasBlockedAndExpired = appHotRecent && Number(appState.blocked_until || 0) <= now && Number(appState.backoff_level || 0) > 0;
+  const accWasBlockedAndExpired = accHotRecent && Number(accState.blocked_until || 0) <= now && Number(accState.backoff_level || 0) > 0;
   const freshApp = (!appWasBlockedAndExpired && appState && (now - Number(appState.updated_at || 0)) < 15 * 60 * 1000) ? appMaxPct : 0;
   const freshAcc = (!accWasBlockedAndExpired && accState && (now - Number(accState.updated_at || 0)) < 15 * 60 * 1000) ? accMaxPct : 0;
   const probingHot = (appWasBlockedAndExpired && appMaxPct >= META_POLICY.hardPausePct) || (accWasBlockedAndExpired && accMaxPct >= META_POLICY.hardPausePct);
@@ -524,8 +527,10 @@ export async function getBlockedScopes(env, accounts = [], budget = null) {
   const blockedAccountIds = new Set();
   const probingAccountIds = new Set();
 
+  const HOT_PROBE_WINDOW_MS = 60 * 60 * 1000;
   const isProbingHot = (st) => {
     if (!st) return false;
+    if ((now - Number(st.updated_at || 0)) >= HOT_PROBE_WINDOW_MS) return false;
     const rawPct = Math.max(Number(st.call_count_pct || 0), Number(st.cpu_pct || 0), Number(st.total_time_pct || 0));
     return Number(st.blocked_until || 0) <= now && Number(st.backoff_level || 0) > 0 && rawPct >= META_POLICY.hardPausePct;
   };

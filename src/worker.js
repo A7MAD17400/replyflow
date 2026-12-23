@@ -1650,6 +1650,10 @@ async function deliverCommentItem(env, db, item, opts = {}) {
 
     // If this is a queued START_FLOW / CHECK_FOLLOW button tap, resolve live follow status & build nextDm right now!
     let resolvedDmPayload = item.dmPayload;
+    if (item.dmPayload.deferredPostback && !autoObj) {
+      await completeDeliveryJob(env, item.id, { status: 'expired', publicReplyDone: true, dmDone: true, lastError: 'Automation deleted before delivery' }, budget);
+      return { hitBackoff, rateLimited: false, done: true, skippedDeletedAuto: true };
+    }
     if (item.dmPayload.deferredPostback && autoObj) {
       const pbPayload = String(item.dmPayload.postbackPayload || '');
       const pbSenderId = String(item.dmPayload.recipientId || '');
