@@ -47,7 +47,14 @@ import {
   recordInboxRelational,
   loadRelationalCollections,
   recordDailyMetrics,
-  runPeriodicRetention
+  runPeriodicRetention,
+  checkAuthRateLimit,
+  recordAuthFailure,
+  clearAuthFailures,
+  listFailedDeliveryJobs,
+  retryFailedDeliveryJob,
+  clearFailedDeliveryJobs,
+  getAnalyticsSummary
 } from './d1-store.js';
 
 import {
@@ -65,14 +72,130 @@ import {
 
 const ACTIVE_STORIES_CACHE = new Map();
 const FAILED_MEDIA_LOOKUPS = new Set();
+const MAX_FAILED_MEDIA_CACHE = 500;
+
+function markFailedMediaLookup(postId) {
+  if (!postId) return;
+  if (FAILED_MEDIA_LOOKUPS.size >= MAX_FAILED_MEDIA_CACHE) {
+    const oldest = FAILED_MEDIA_LOOKUPS.values().next().value;
+    if (oldest !== undefined) FAILED_MEDIA_LOOKUPS.delete(oldest);
+  }
+  FAILED_MEDIA_LOOKUPS.add(postId);
+}
+
+function timingSafeEqualStr(a, b) {
+  const sa = String(a ?? '');
+  const sb = String(b ?? '');
+  const len = Math.max(sa.length, sb.length);
+  let diff = sa.length ^ sb.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (sa.charCodeAt(i) || 0) ^ (sb.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function validateHttpUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+function validateOutboundWebhookUrl(raw, selfHost = '') {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:') return null;
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (!host) return null;
+    if (selfHost && host === String(selfHost).toLowerCase()) return null;
+    if (
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      host === '::1' ||
+      host === '::' ||
+      host === '0.0.0.0' ||
+      /^::ffff:/i.test(host) ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+      /^f[cd][0-9a-f]{2}:/i.test(host) ||
+      /^fe80:/i.test(host)
+    ) {
+      return null;
+    }
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+function csvSafeCell(val) {
+  let s = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+async function readJsonBody(request) {
+  try {
+    const data = await request.json();
+    if (data && typeof data === 'object') return { ok: true, data };
+    return { ok: false, error: 'Invalid JSON object' };
+  } catch {
+    return { ok: false, error: 'Malformed JSON body' };
+  }
+}
+
+function sanitizeSettingsForClient(settings) {
+  const s = settings || {};
+  return {
+    ...s,
+    appSecret: '',
+    hasAppSecret: !!(s.appSecret),
+    metaApps: (s.metaApps || []).map(ma => ({
+      key: ma.key,
+      label: ma.label,
+      appId: ma.appId,
+      verifyToken: ma.verifyToken,
+      hasSecret: !!(ma.appSecret)
+    })),
+    telegramBotToken: '',
+    hasTelegramBotToken: !!(s.telegramBotToken),
+    aiApiKey: '',
+    hasAiApiKey: !!(s.aiApiKey),
+    adminPin: '',
+    hasAdminPin: !!(s.adminPin),
+    sessionSecret: undefined
+  };
+}
+
+function sanitizeStateForClient(db, tokenAlerts = []) {
+  return {
+    ...db,
+    settings: sanitizeSettingsForClient(db.settings),
+    accounts: (db.accounts || []).map(a => ({ ...a, accessToken: '', hasToken: !!a.accessToken })),
+    tokenAlerts
+  };
+}
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Access-Control-Allow-Origin': '*',
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
       ...extraHeaders
     }
   });
@@ -84,12 +207,76 @@ function genId(prefix = 'id') {
 
 function normalizeArabic(text) {
   return String(text || '')
+    .replace(/[\u0640\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '') // strip tatweel & invisible bidi/zero-width
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '') // strip diacritics/tashkeel
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)) // Arabic-Indic digits
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0)) // Persian digits
     .trim()
     .toLowerCase()
-    .replace(/[أإآ]/g, 'ا')
+    .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/[\u064B-\u065F]/g, '');
+    .replace(/[ىی]/g, 'ي')
+    .replace(/ک/g, 'ك')
+    .replace(/\s+/g, ' ');
+}
+
+function foldElongation(norm) {
+  // Collapse 3+ consecutive identical letters (e.g. "ليييينك" -> "لينك", "liiiink" -> "link")
+  return String(norm || '').replace(/(.)\1{2,}/g, '$1');
+}
+
+function stripEdgePunctuation(norm) {
+  return String(norm || '').replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, '').trim();
+}
+
+function matchesKeywordToken(normText, rawKeyword, matchMode = 'contains') {
+  const kw = normalizeArabic(rawKeyword);
+  if (!kw) return false;
+  const mode = String(matchMode || 'contains').toLowerCase();
+  const foldedText = foldElongation(normText);
+  const foldedKw = foldElongation(kw);
+  if (mode === 'exact') {
+    const cleanText = stripEdgePunctuation(normText);
+    const cleanFolded = stripEdgePunctuation(foldedText);
+    return cleanText === kw || cleanFolded === foldedKw;
+  }
+  if (mode === 'starts_with') {
+    const cleanText = stripEdgePunctuation(normText);
+    const cleanFolded = stripEdgePunctuation(foldedText);
+    return cleanText.startsWith(kw) || cleanFolded.startsWith(foldedKw);
+  }
+  if (mode === 'word') {
+    const tokens = normText.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+    const foldedTokens = foldedText.split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+    return tokens.includes(kw) || foldedTokens.includes(foldedKw);
+  }
+  // Default: 'contains'
+  return normText.includes(kw) || foldedText.includes(foldedKw);
+}
+
+function isWithinScheduleWindow(cfg) {
+  if (cfg?.startsAt) {
+    const startMs = Date.parse(cfg.startsAt);
+    if (Number.isFinite(startMs) && startMs > Date.now()) return false;
+  }
+  if (cfg?.expiresAt) {
+    const expMs = Date.parse(cfg.expiresAt);
+    if (Number.isFinite(expMs) && expMs < Date.now()) return false;
+  }
+  return true;
+}
+
+function matchesAutomationKeywords(rawText, cfg, { allowAnyWhenEmpty = true } = {}) {
+  const norm = normalizeArabic(rawText);
+  const ex = (cfg?.excludeKeywords || []).map(normalizeArabic).filter(Boolean);
+  if (ex.length && ex.some(w => matchesKeywordToken(norm, w, 'contains'))) return false;
+  if (cfg?.triggerType === 'any') {
+    return allowAnyWhenEmpty ? true : norm.length > 0;
+  }
+  const kws = (cfg?.keywords || []).map(k => normalizeArabic(k)).filter(Boolean);
+  if (!kws.length || !norm) return false;
+  const mode = cfg?.matchMode || 'contains';
+  return kws.some(kw => matchesKeywordToken(norm, kw, mode));
 }
 
 function renderTemplate(text, vars) {
@@ -141,7 +328,12 @@ function makePosterSvg(title, badge, c1, c2) {
 }
 
 function escHtml(str) {
-  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function buildFlowFromAutomation(auto) {
@@ -324,6 +516,9 @@ function defaultState(env, origin) {
       quietHoursEnabled: false,
       quietStart: '02:00',
       quietEnd: '08:00',
+      timezone: 'Africa/Cairo',
+      requireWebhookSignature: true,
+      sessionVersion: 1,
       autoUtm: true,
       enableInbox: false,
       enableContacts: false,
@@ -635,33 +830,57 @@ async function saveState(env, state, budget = null) {
   await kvPut(env, 'main', JSON.stringify(state));
 }
 
-async function signPinToken(pin) {
-  const enc = new TextEncoder();
-  const buf = await crypto.subtle.digest('SHA-256', enc.encode(`replyflow_pin::${pin}`));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+function getEffectiveAdminPin(db, env) {
+  return String(db?.settings?.adminPin || env?.ADMIN_PIN || '').trim();
 }
 
-async function isAuthorizedAdmin(request, db) {
-  const pin = (db.settings?.adminPin || '').trim();
+function getOrInitSessionSecret(db, env) {
+  if (env?.SESSION_SECRET) return String(env.SESSION_SECRET);
+  if (env?.META_APP_SECRET) return String(env.META_APP_SECRET);
+  if (db?.settings?.sessionSecret) return String(db.settings.sessionSecret);
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const generated = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  if (db?.settings) db.settings.sessionSecret = generated;
+  return generated;
+}
+
+async function signPinToken(pin, env = null, sessionVersion = 1, expSec = 0, db = null) {
+  const enc = new TextEncoder();
+  const secret = getOrInitSessionSecret(db, env);
+  const exp = expSec || Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
+  const payload = `v2:${sessionVersion}:${exp}`;
+  const key = await crypto.subtle.importKey('raw', enc.encode(`${secret}::${pin}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(payload));
+  const sigHex = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+  return `${exp}.${sigHex}`;
+}
+
+async function isAuthorizedAdmin(request, db, env = null) {
+  const pin = getEffectiveAdminPin(db, env);
   if (!pin) return true;
   const cookie = request.headers.get('cookie') || '';
-  const match = cookie.match(/rf_auth=([a-f0-9]+)/);
+  const match = cookie.match(/rf_auth=([0-9]+\.[a-f0-9]+)/);
   if (!match) return false;
-  const expected = await signPinToken(pin);
-  return match[1] === expected;
+  const [expStr, sigHex] = match[1].split('.');
+  const exp = Number(expStr || 0);
+  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
+  const ver = Number(db?.settings?.sessionVersion || 1);
+  const expectedFull = await signPinToken(pin, env, ver, exp, db);
+  const expectedSig = expectedFull.split('.')[1];
+  return timingSafeEqualStr(sigHex, expectedSig);
 }
 
-async function verifyMetaSignature(rawBody, signatureHeader, appSecret) {
-  if (!appSecret) return true;
+async function verifyMetaSignature(rawBody, signatureHeader, appSecret, requireSignature = true) {
+  if (!appSecret) {
+    return !requireSignature;
+  }
   if (!signatureHeader || !signatureHeader.startsWith('sha256=')) return false;
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(appSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(rawBody));
   const expected = 'sha256=' + Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
-  if (expected.length !== signatureHeader.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signatureHeader.charCodeAt(i);
-  return diff === 0;
+  return timingSafeEqualStr(expected, signatureHeader);
 }
 
 async function sendTelegramAlert(settings, text) {
@@ -695,7 +914,7 @@ async function handleTokenAuthFailure(env, db, acc, err, budget = null) {
   if (res.shouldNotify) {
     await sendTelegramAlert(
       db?.settings,
-      `⚠️ <b>تنبيه عاجل — فصل ربط حساب!</b>\nالحساب: <b>${acc.handle || acc.name || acc.id}</b>\nالخطأ: <code>Meta #${code}</code>\nالتفاصيل: ${String(err?.message || '').slice(0, 160)}\n\nافتح الإعدادات وأعد ربط الحساب فورًا.`
+      `⚠️ <b>تنبيه عاجل — فصل ربط حساب!</b>\nالحساب: <b>${escHtml(acc.handle || acc.name || acc.id)}</b>\nالخطأ: <code>Meta #${code}</code>\nالتفاصيل: ${escHtml(String(err?.message || '').slice(0, 160))}\n\nافتح الإعدادات وأعد ربط الحساب فورًا.`
     );
   }
   return true;
@@ -800,9 +1019,10 @@ function resolveCfg(auto) {
       postId: postIds[0] || 'post_all',
       postIds,
       triggerType: trig?.data?.triggerType || auto.triggerType || 'any',
-      matchMode: trig?.data?.matchMode || 'contains',
+      matchMode: trig?.data?.matchMode || auto.matchMode || 'contains',
       keywords: trig?.data?.keywords || auto.keywords || [],
       excludeKeywords: trig?.data?.excludeKeywords || auto.excludeKeywords || [],
+      startsAt: trig?.data?.startsAt || auto.startsAt || '',
       expiresAt: trig?.data?.expiresAt || auto.expiresAt || '',
       autoLike: !!(trig?.data?.autoLike),
       tagToAdd: trig?.data?.tagToAdd || auto.tagToAdd || '',
@@ -1051,8 +1271,9 @@ function recordInboxMessage(db, { username, accountId, platform = 'instagram', s
 }
 
 function renderLinkHubHtml(hub) {
-  const linksHtml = (hub.links || []).map(l => `
-    <a class="hub-btn" href="${escHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escHtml(l.label)}</a>
+  const safeLinks = (hub.links || []).filter(l => validateHttpUrl(l?.url));
+  const linksHtml = safeLinks.map(l => `
+    <a class="hub-btn" href="${escHtml(validateHttpUrl(l.url))}" target="_blank" rel="noopener noreferrer">${escHtml(l.label)}</a>
   `).join('');
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${escHtml(hub.title)}</title>
@@ -1077,15 +1298,15 @@ function fixArabicBidi(str) {
   }).join('\n');
 }
 
-function getMetaAppByKey(db, appKey = 'primary') {
+function getMetaAppByKey(db, appKey = 'primary', env = null) {
   const k = String(appKey || 'primary').trim().toLowerCase() || 'primary';
   if (k === 'primary') {
     return {
       key: 'primary',
-      label: 'تطبيق ميتا الرئيسي (الأفلام)',
-      appId: db.settings?.metaAppId || '',
-      appSecret: db.settings?.appSecret || '',
-      verifyToken: db.settings?.verifyToken || 'replyflow_verify_2026'
+      label: 'تطبيق ميتا الرئيسي',
+      appId: db.settings?.metaAppId || env?.META_APP_ID || '',
+      appSecret: db.settings?.appSecret || env?.META_APP_SECRET || '',
+      verifyToken: db.settings?.verifyToken || env?.WEBHOOK_VERIFY_TOKEN || 'replyflow_verify_2026'
     };
   }
   const found = (db.settings?.metaApps || []).find(a => String(a.key || '').toLowerCase() === k);
@@ -1095,10 +1316,10 @@ function getMetaAppByKey(db, appKey = 'primary') {
       label: found.label || k,
       appId: found.appId || '',
       appSecret: found.appSecret || '',
-      verifyToken: found.verifyToken || db.settings?.verifyToken || 'replyflow_verify_2026'
+      verifyToken: found.verifyToken || db.settings?.verifyToken || env?.WEBHOOK_VERIFY_TOKEN || 'replyflow_verify_2026'
     };
   }
-  return getMetaAppByKey(db, 'primary');
+  return getMetaAppByKey(db, 'primary', env);
 }
 
 function getMetaAppForAccount(db, acc) {
@@ -1457,12 +1678,23 @@ function isInQuietHours(settings) {
     const startMin = parseMin(settings.quietStart, 120);
     const endMin = parseMin(settings.quietEnd, 480);
     if (startMin === endMin) return false;
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Africa/Cairo',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).formatToParts(new Date());
+    const tz = String(settings?.timezone || 'Africa/Cairo').trim() || 'Africa/Cairo';
+    let parts;
+    try {
+      parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(new Date());
+    } catch {
+      parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'UTC',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(new Date());
+    }
     const h = Number(parts.find(p => p.type === 'hour')?.value || 0);
     const mi = Number(parts.find(p => p.type === 'minute')?.value || 0);
     const nowMin = h * 60 + mi;
@@ -2007,10 +2239,11 @@ async function drainQueueInWorker(env, maxItems = null) {
 
   const maxHr = Math.min(META_POLICY.privateReplyHourlyCeiling, Math.max(50, Number(db.settings?.maxDmsPerHour || 700)));
   const tickGateCache = new Map();
+  const cronDeadline = Date.now() + 20000;
   let processed = 0;
   let deferred = 0;
   for (const job of jobs) {
-    if (!budget.canFetch(2) || !budget.canQuery(9)) {
+    if (!budget.canFetch(2) || !budget.canQuery(9) || Date.now() > cronDeadline) {
       // Release remaining claimed jobs cleanly back to pending for next Cron tick
       await rescheduleDeliveryJob(env, job.id, {
         nextRunAt: Date.now() + 15000,
@@ -2343,7 +2576,6 @@ export default {
       return new Response(null, {
         status: 204,
         headers: {
-          'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type'
         }
@@ -2361,16 +2593,16 @@ export default {
 
     // Public Privacy Policy & Data Deletion Pages (Required for Meta App Live Mode)
     if (pathname === '/privacy' && method === 'GET') {
-      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReplyFlow — Privacy Policy</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#09090b;color:#f4f4f5;max-width:740px;margin:48px auto;padding:0 20px;line-height:1.7}h1{font-size:28px;margin-bottom:8px}h2{font-size:18px;margin-top:26px;color:#c4b5fd}p,li{color:#a1a1aa}code{background:#18181c;padding:2px 6px;border-radius:6px;color:#e4e4e7}</style></head><body><h1>ReplyFlow Privacy Policy</h1><p>Last updated: 2026</p><h2>1. Data We Process</h2><p>ReplyFlow processes Instagram and Facebook comments, direct messages, and public profile usernames strictly to execute automated comment replies and direct messages configured by the account owner.</p><h2>2. How Data Is Used</h2><p>Data is used solely to deliver the automated replies, follow checks, and links requested by users who comment on the creator's posts or Reels. We never sell or share user data with third parties.</p><h2>3. Data Storage &amp; Retention</h2><p>Automation settings and interaction logs are stored securely on Cloudflare Workers KV solely for the account owner's dashboard analytics and rate-limit protection.</p><h2>4. Data Deletion</h2><p>Users may request deletion of their interaction data at any time via <code>/data-deletion</code> or by contacting the page owner directly.</p></body></html>`;
-      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReplyFlow — Privacy Policy</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#09090b;color:#f4f4f5;max-width:740px;margin:48px auto;padding:0 20px;line-height:1.7}h1{font-size:28px;margin-bottom:8px}h2{font-size:18px;margin-top:26px;color:#c4b5fd}p,li{color:#a1a1aa}code{background:#18181c;padding:2px 6px;border-radius:6px;color:#e4e4e7}</style></head><body><h1>ReplyFlow Privacy Policy</h1><p>Last updated: 2026</p><h2>1. Data We Process</h2><p>ReplyFlow processes Instagram and Facebook comments, direct messages, and public profile usernames strictly to execute automated comment replies and direct messages configured by the account owner.</p><h2>2. How Data Is Used</h2><p>Data is used solely to deliver the automated replies, follow checks, and links requested by users who comment on the creator's posts or Reels. We never sell or share user data with third parties.</p><h2>3. Data Storage &amp; Retention</h2><p>Automation settings and interaction logs are stored securely on Cloudflare Workers D1 solely for the account owner's dashboard analytics and rate-limit protection.</p><h2>4. Data Deletion</h2><p>Users may request deletion of their interaction data at any time via <code>/data-deletion</code> or by contacting the page owner directly.</p></body></html>`;
+      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin' } });
     }
 
     if (pathname === '/data-deletion' && method === 'GET') {
-      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReplyFlow — User Data Deletion</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#09090b;color:#f4f4f5;max-width:740px;margin:48px auto;padding:0 20px;line-height:1.7}h1{font-size:26px}p{color:#a1a1aa}</style></head><body><h1>User Data Deletion Instructions</h1><p>If you interacted with a creator account using ReplyFlow and would like your stored username or contact details deleted, simply send a direct message with "DELETE" to the Instagram or Facebook page you interacted with, or contact the account administrator. All matching records are permanently removed from our Cloudflare KV storage within 48 hours.</p></body></html>`;
-      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReplyFlow — User Data Deletion</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#09090b;color:#f4f4f5;max-width:740px;margin:48px auto;padding:0 20px;line-height:1.7}h1{font-size:26px}p{color:#a1a1aa}</style></head><body><h1>User Data Deletion Instructions</h1><p>If you interacted with a creator account using ReplyFlow and would like your stored username or contact details deleted, simply send a direct message with "DELETE" to the Instagram or Facebook page you interacted with, or contact the account administrator. All matching records are permanently removed from our Cloudflare D1 storage within 48 hours.</p></body></html>`;
+      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin' } });
     }
 
-    // Mini Link Hub Page (/hub/:slug) — #42
+    // Mini Link Hub Page (/hub/:slug) — #42 (CSP-hardened & URL-validated)
     const hubMatch = pathname.match(/^\/hub\/([a-zA-Z0-9_-]+)$/);
     if (hubMatch && method === 'GET') {
       const db = await loadState(env, url.origin, { includeCollections: false });
@@ -2378,7 +2610,13 @@ export default {
       if (!hub) return new Response('Hub not found', { status: 404 });
       hub.views = (hub.views || 0) + 1;
       ctx.waitUntil(saveState(env, db));
-      return new Response(renderLinkHubHtml(hub), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      return new Response(renderLinkHubHtml(hub), {
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+          'X-Content-Type-Options': 'nosniff'
+        }
+      });
     }
 
     // Smart Tracked Short Link Redirect (/r/:code)
@@ -2386,7 +2624,8 @@ export default {
     if (shortMatch && method === 'GET') {
       const db = await loadState(env, url.origin, { includeCollections: false });
       const entry = db.shortLinks && db.shortLinks[shortMatch[1]];
-      if (!entry || !entry.url) return new Response('Link not found', { status: 404 });
+      const safeTarget = entry?.url ? validateHttpUrl(entry.url) : null;
+      if (!entry || !safeTarget) return new Response('Link not found', { status: 404 });
       entry.clicks = (entry.clicks || 0) + 1;
       const auto = db.automations.find(a => a.id === entry.automationId);
       if (auto) {
@@ -2394,53 +2633,35 @@ export default {
         auto.stats.buttonClicks += 1;
       }
       ctx.waitUntil(saveState(env, db));
-      return Response.redirect(entry.url, 302);
+      return Response.redirect(safeTarget, 302);
     }
 
+    // Minimal Public Health Check (Detailed telemetry moved to authenticated /api/diagnostics)
     if (pathname === '/health') {
       const budget = createInvocationBudget();
-      const db = await loadState(env, url.origin, { includeCollections: false, budget });
-      const qSummary = await getQueueSummary(env, budget);
-      let tableCounts = null;
-      if (env.DB) {
-        try {
-          const tc = await env.DB.prepare(
-            `SELECT
-               (SELECT COUNT(*) FROM inbox_threads) AS inbox,
-               (SELECT COUNT(*) FROM inbox_messages) AS messages,
-               (SELECT COUNT(*) FROM contacts_tbl) AS contacts,
-               (SELECT COUNT(*) FROM activity_logs) AS logs,
-               (SELECT COUNT(*) FROM event_dedup) AS dedup,
-               (SELECT COUNT(*) FROM meta_user_cache) AS userCache`
-          ).first();
-          tableCounts = tc || null;
-        } catch {}
-      }
+      await loadState(env, url.origin, { includeCollections: false, budget });
       return jsonResponse({
         ok: true,
+        status: 'healthy',
         runtime: env.DB ? 'cloudflare-workers-d1-relational' : 'cloudflare-workers-kv',
-        dailyWriteQuota: env.DB ? 100000 : 1000,
-        cronInterval: '2m',
-        relational: !!env.DB,
-        metaAppsCount: 1 + ((db.settings?.metaApps || []).filter(m => m?.key && m.key !== 'primary').length),
-        queue: qSummary,
-        counts: {
-          accounts: (db.accounts || []).length,
-          automations: (db.automations || []).length,
-          ...(tableCounts || {})
-        },
-        pinProtected: !!(db.settings?.adminPin)
+        relational: !!env.DB
       });
     }
 
-    // Admin PIN Login / Logout (#87) with Brute-Force Rate-Limit Protection
+    // Admin PIN Login / Logout (#87) with D1-backed Brute-Force Rate-Limit Protection
     if (pathname === '/api/auth/status' && method === 'GET') {
       const db = await loadState(env, url.origin, { includeCollections: false });
-      const locked = !!(db.settings?.adminPin) && !(await isAuthorizedAdmin(request, db));
-      return jsonResponse({ locked, hasPin: !!(db.settings?.adminPin) });
+      const hasPin = !!getEffectiveAdminPin(db, env);
+      const locked = hasPin && !(await isAuthorizedAdmin(request, db, env));
+      return jsonResponse({ locked, hasPin });
     }
 
     if (pathname === '/api/auth/logout' && method === 'POST') {
+      const db = await loadState(env, url.origin, { includeCollections: false });
+      if (await isAuthorizedAdmin(request, db, env)) {
+        db.settings.sessionVersion = Number(db.settings.sessionVersion || 1) + 1;
+        await saveState(env, db);
+      }
       const secureFlag = url.protocol === 'https:' ? '; Secure' : '';
       return jsonResponse({ ok: true }, 200, {
         'Set-Cookie': `rf_auth=; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=0`
@@ -2449,23 +2670,31 @@ export default {
 
     if (pathname === '/api/auth/login' && method === 'POST') {
       const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-      const rlKey = `rl_pin::${ip}`;
-      const fails = Number((await env.STATE_KV.get(rlKey)) || 0);
-      if (fails >= 5) {
-        return jsonResponse({ error: 'محاولات كتير غلط — استنى 15 دقيقة وحاول تاني' }, 429);
+      const rl = await checkAuthRateLimit(env, ip);
+      if (rl.blocked) {
+        return jsonResponse(
+          { error: 'محاولات كتير غلط — استنى 15 دقيقة وحاول تاني' },
+          429,
+          { 'Retry-After': String(Math.max(1, rl.retryAfterSec || 900)) }
+        );
       }
+      const parsed = await readJsonBody(request);
+      if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400);
+      const { pin = '' } = parsed.data;
       const db = await loadState(env, url.origin, { includeCollections: false });
-      const { pin = '' } = await request.json();
-      if (!db.settings?.adminPin || String(pin).trim() === String(db.settings.adminPin).trim()) {
-        if (fails > 0) await env.STATE_KV.delete(rlKey);
-        const token = await signPinToken(db.settings.adminPin || 'open');
+      const expectedPin = getEffectiveAdminPin(db, env);
+      if (!expectedPin || timingSafeEqualStr(String(pin).trim(), expectedPin)) {
+        if (rl.fails > 0) await clearAuthFailures(env, ip);
+        const hadSecret = !!db.settings.sessionSecret;
+        const token = await signPinToken(expectedPin || 'open', env, Number(db.settings.sessionVersion || 1), 0, db);
+        if (!hadSecret && db.settings.sessionSecret) await saveState(env, db);
         const secureFlag = url.protocol === 'https:' ? '; Secure' : '';
         return jsonResponse({ ok: true }, 200, {
           'Set-Cookie': `rf_auth=${token}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=2592000`
         });
       }
-      await env.STATE_KV.put(rlKey, String(fails + 1), { expirationTtl: 900 });
-      return jsonResponse({ error: `كلمة السر غير صحيحة (متبقي ${Math.max(0, 4 - fails)} محاولات)` }, 401);
+      const nextFails = await recordAuthFailure(env, ip, 900000);
+      return jsonResponse({ error: `كلمة السر غير صحيحة (متبقي ${Math.max(0, 5 - nextFails)} محاولات)` }, 401);
     }
 
     // Meta Webhook Verification & Receiver (Supports /webhook for primary app AND /webhook/:appKey for dedicated secondary apps!)
@@ -2473,8 +2702,9 @@ export default {
     if (whMatch && method === 'GET') {
       const appKey = (whMatch[1] || 'primary').toLowerCase();
       const db = await loadState(env, url.origin, { includeCollections: false });
-      const appCfg = getMetaAppByKey(db, appKey);
-      if (url.searchParams.get('hub.mode') === 'subscribe' && url.searchParams.get('hub.verify_token') === appCfg.verifyToken) {
+      const appCfg = getMetaAppByKey(db, appKey, env);
+      const tokenParam = url.searchParams.get('hub.verify_token') || '';
+      if (url.searchParams.get('hub.mode') === 'subscribe' && appCfg.verifyToken && timingSafeEqualStr(tokenParam, appCfg.verifyToken)) {
         return new Response(url.searchParams.get('hub.challenge') || 'OK', { status: 200 });
       }
       return new Response('Verification failed', { status: 403 });
@@ -2485,25 +2715,35 @@ export default {
       const budget = createInvocationBudget();
       // Fast hot-path load: reads ONLY core config (1 row read instead of 500 logs + 150 threads!)
       const db = await loadState(env, url.origin, { includeCollections: false, budget });
-      const appCfg = getMetaAppByKey(db, appKey);
+      const appCfg = getMetaAppByKey(db, appKey, env);
+      const effectiveSecret = appCfg.appSecret || (appKey === 'primary' ? (env.META_APP_SECRET || '') : '');
+      const requireSig = db.settings?.requireWebhookSignature !== false && db.settings?.mode === 'live';
       const raw = await request.text();
-      if (!(await verifyMetaSignature(raw, request.headers.get('x-hub-signature-256'), appCfg.appSecret))) {
+      if (!(await verifyMetaSignature(raw, request.headers.get('x-hub-signature-256'), effectiveSecret, requireSig))) {
         ctx.waitUntil(insertActivityLog(env, {
           id: genId('log'),
           timestamp: new Date().toISOString(),
           source: 'meta_webhook',
           username: 'Meta',
           postId: '',
-          commentText: `توقيع Webhook غير مطابق (${appCfg.label})`,
+          commentText: effectiveSecret
+            ? `توقيع Webhook غير مطابق (${appCfg.label})`
+            : `Webhook مرفوض: App Secret غير مضبوط (${appCfg.label})`,
           automationName: 'Webhook Security',
-          publicReplySent: 'Invalid x-hub-signature-256',
+          publicReplySent: effectiveSecret ? 'Invalid x-hub-signature-256' : 'Missing Meta App Secret (fail-closed)',
           status: 'error',
           metaCode: 'SIG_403'
         }, budget));
-        return jsonResponse({ error: 'Invalid Meta signature' }, 403);
+        return jsonResponse({ error: effectiveSecret ? 'Invalid Meta signature' : 'Webhook signature required: configure Meta App Secret' }, 403);
       }
-      const json = JSON.parse(raw || '{}');
+      let json = {};
+      try {
+        json = JSON.parse(raw || '{}');
+      } catch {
+        return jsonResponse({ error: 'Malformed webhook JSON' }, 400);
+      }
       ctx.waitUntil((async () => {
+        try {
         if (db.settings.globalPaused) {
           await recordDailyMetrics(env, { workerRequests: 1, webhookRequests: 1, d1Reads: budget.d1Reads, d1Writes: budget.d1Writes });
           return;
@@ -2556,23 +2796,19 @@ export default {
             const claimed = await claimEventDedup(env, `cmt:${commentId}`, 'comment', acc?.id || '', budget);
             if (!claimed) continue;
 
-            const norm = normalizeArabic(text);
             const postSuffix = String(postId || '').includes('_') ? String(postId).split('_').pop() : '';
             const auto = db.automations.find(a => {
               if (!a.active) return false;
               const cfg = resolveCfg(a);
               if ((cfg.channel || 'comment') !== 'comment') return false;
-              if (cfg.expiresAt && new Date(cfg.expiresAt).getTime() < Date.now()) return false;
-              const ex = (cfg.excludeKeywords || []).map(normalizeArabic).filter(Boolean);
-              if (ex.length && ex.some(w => norm.includes(w))) return false;
+              if (!isWithinScheduleWindow(cfg)) return false;
               if (acc && cfg.accountId && cfg.accountId !== acc.id) return false;
               const matchesPost = cfg.postIds.includes('post_all')
                 || cfg.postIds.includes('post_next')
                 || cfg.postIds.includes(postId)
                 || (isFb && postSuffix && cfg.postIds.some(pid => String(pid).endsWith('_' + postSuffix)));
               if (!matchesPost) return false;
-              if (cfg.triggerType === 'any') return true;
-              return (cfg.keywords || []).some(k => norm.includes(normalizeArabic(k)));
+              return matchesAutomationKeywords(text, cfg, { allowAnyWhenEmpty: true });
             });
             if (!auto) {
               await insertActivityLog(env, {
@@ -2612,10 +2848,13 @@ export default {
                   db.posts = sortDbPostsNewestFirst(db.posts);
                   mainMutated = true;
                 } else {
-                  FAILED_MEDIA_LOOKUPS.add(postId);
+                  markFailedMediaLookup(postId);
                 }
-              } catch {
-                FAILED_MEDIA_LOOKUPS.add(postId);
+              } catch (lookupErr) {
+                const code = Number(lookupErr?.code || 0);
+                if (code === 100 || code === 803 || lookupErr?.status === 404) {
+                  markFailedMediaLookup(postId);
+                }
               }
             }
 
@@ -2664,6 +2903,7 @@ export default {
                 username,
                 accountId: targetAccId,
                 platform: acc?.platform || 'instagram',
+                senderId: val.from?.id ? String(val.from.id) : '',
                 from: 'user',
                 text: `كومنت: ${text}`
               }, budget);
@@ -2738,12 +2978,17 @@ export default {
             }
 
             if (cfg.webhookNode?.data?.url && budget.canFetch(1)) {
-              budget.useFetch(1);
-              fetch(cfg.webhookNode.data.url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ event: 'comment_matched', username, comment: text, automation: auto.name, timestamp: new Date().toISOString() })
-              }).catch(() => {});
+              const safeWhUrl = validateOutboundWebhookUrl(cfg.webhookNode.data.url, url.hostname);
+              if (safeWhUrl) {
+                budget.useFetch(1);
+                await fetch(safeWhUrl, {
+                  method: 'POST',
+                  redirect: 'manual',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ event: 'comment_matched', username, comment: text, automation: auto.name, timestamp: new Date().toISOString() }),
+                  signal: AbortSignal.timeout(5000)
+                }).catch(() => {});
+              }
             }
           }
 
@@ -2781,24 +3026,21 @@ export default {
               if (!combinedText) continue;
 
               // Match Story Reply Automation (or DM Keyword Automation on regular DM) FIRST in memory (0 DB/API cost!)
-              const normMsg = normalizeArabic(rawText || combinedText);
+              // CRITICAL: Match keywords ONLY against real user text (rawText), NEVER against synthetic attachment labels!
               let matchedMsgAuto = !db.settings.globalPaused ? db.automations.find(a => {
                 if (!a.active) return false;
                 const cfg = resolveCfg(a);
-                if (cfg.expiresAt && new Date(cfg.expiresAt).getTime() < Date.now()) return false;
+                if (!isWithinScheduleWindow(cfg)) return false;
                 if (cfg.accountId && cfg.accountId !== acc.id) return false;
-                const ex = (cfg.excludeKeywords || []).map(normalizeArabic).filter(Boolean);
-                if (ex.length && ex.some(w => normMsg.includes(w))) return false;
                 if (storyReply) {
                   if (cfg.channel !== 'story_reply') return false;
                   const targetStory = String(cfg.storyId || 'story_all');
                   if (targetStory !== 'story_all' && String(storyReply.id || '') !== targetStory) return false;
-                  if (cfg.triggerType === 'any') return true;
-                  return (cfg.keywords || []).some(k => normMsg.includes(normalizeArabic(k)));
+                  return matchesAutomationKeywords(rawText, cfg, { allowAnyWhenEmpty: true });
                 } else {
                   if (cfg.channel !== 'dm_keyword') return false;
                   if (cfg.triggerType === 'any') return false; // Never hijack arbitrary normal DMs unless specific keywords match
-                  return (cfg.keywords || []).some(k => normMsg.includes(normalizeArabic(k)));
+                  return matchesAutomationKeywords(rawText, cfg, { allowAnyWhenEmpty: false });
                 }
               }) : null;
 
@@ -3109,12 +3351,17 @@ export default {
                   }
 
                   if (matchedCfg.webhookNode?.data?.url && budget.canFetch(1)) {
-                    budget.useFetch(1);
-                    fetch(matchedCfg.webhookNode.data.url, {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ event: storyReply ? 'story_reply_matched' : 'dm_keyword_matched', username: displayUser, text: rawText || combinedText, storyId: storyReply?.id || '', automation: matchedMsgAuto.name, timestamp: new Date().toISOString() })
-                    }).catch(() => {});
+                    const safeStoryWhUrl = validateOutboundWebhookUrl(matchedCfg.webhookNode.data.url, url.hostname);
+                    if (safeStoryWhUrl) {
+                      budget.useFetch(1);
+                      await fetch(safeStoryWhUrl, {
+                        method: 'POST',
+                        redirect: 'manual',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ event: storyReply ? 'story_reply_matched' : 'dm_keyword_matched', username: displayUser, text: rawText || combinedText, storyId: storyReply?.id || '', automation: matchedMsgAuto.name, timestamp: new Date().toISOString() }),
+                        signal: AbortSignal.timeout(5000)
+                      }).catch(() => {});
+                    }
                   }
                 }
               }
@@ -3469,14 +3716,17 @@ export default {
           metaErrors: budget.metaErrors,
           metaRateLimits: budget.metaRateLimits
         });
+        } catch (whErr) {
+          console.error(JSON.stringify({ event: 'webhook_processing_error', appKey, error: String(whErr?.message || whErr) }));
+        }
       })());
       return jsonResponse({ received: true });
     }
 
-    // Meta OAuth (Supports Multi-Meta-App via ?appKey=primary|gaming!)
+    // Meta OAuth (Supports Multi-Meta-App via ?appKey=primary|gaming + CSRF state nonce protection!)
     if (pathname === '/auth/meta/start' && method === 'GET') {
       const db = await loadState(env, url.origin, { includeCollections: false });
-      if (!(await isAuthorizedAdmin(request, db))) {
+      if (!(await isAuthorizedAdmin(request, db, env))) {
         return jsonResponse({ error: 'غير مصرح — سجل دخول لوحة التحكم أولاً' }, 401);
       }
       const platform = url.searchParams.get('platform') || 'instagram';
@@ -3487,24 +3737,50 @@ export default {
       const scopes = platform === 'facebook'
         ? 'pages_show_list,pages_read_engagement,pages_manage_engagement,pages_manage_metadata,pages_messaging,business_management'
         : 'instagram_basic,instagram_manage_comments,instagram_manage_messages,pages_show_list,pages_read_engagement,pages_manage_engagement,pages_manage_metadata,pages_messaging,business_management';
-      const stateVal = `${platform}|${appKey}`;
-      return Response.redirect(
-        `https://www.facebook.com/${db.settings.graphApiVersion || 'v21.0'}/dialog/oauth?client_id=${encodeURIComponent(appCfg.appId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(stateVal)}&auth_type=rerequest&response_type=code`,
-        302
-      );
+      const nonceBytes = new Uint8Array(16);
+      crypto.getRandomValues(nonceBytes);
+      const nonce = Array.from(nonceBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+      const stateVal = `${platform}|${appKey}|${nonce}`;
+      const secureFlag = url.protocol === 'https:' ? '; Secure' : '';
+      const oauthUrl = `https://www.facebook.com/${db.settings.graphApiVersion || 'v21.0'}/dialog/oauth?client_id=${encodeURIComponent(appCfg.appId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scopes)}&state=${encodeURIComponent(stateVal)}&auth_type=rerequest&response_type=code`;
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: oauthUrl,
+          'Set-Cookie': `rf_oauth_nonce=${nonce}; Path=/auth/meta/callback; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=600`
+        }
+      });
     }
 
     if (pathname === '/auth/meta/callback' && method === 'GET') {
       const db = await loadState(env, url.origin, { includeCollections: false });
-      if (!(await isAuthorizedAdmin(request, db))) {
+      if (!(await isAuthorizedAdmin(request, db, env))) {
         return Response.redirect(`${url.origin}/?auth=locked`, 302);
       }
       const code = url.searchParams.get('code');
-      const rawState = String(url.searchParams.get('state') || 'instagram|primary');
-      const [platform = 'instagram', appKey = 'primary'] = rawState.split('|');
-      const appCfg = getMetaAppByKey(db, appKey);
+      const rawState = String(url.searchParams.get('state') || '');
+      const [platform = 'instagram', appKey = 'primary', stateNonce = ''] = rawState.split('|');
+      const cookieHdr = request.headers.get('cookie') || '';
+      const cookieNonceMatch = cookieHdr.match(/rf_oauth_nonce=([a-f0-9]+)/);
+      const cookieNonce = cookieNonceMatch ? cookieNonceMatch[1] : '';
+      const secureFlag = url.protocol === 'https:' ? '; Secure' : '';
+      const clearNonceCookie = `rf_oauth_nonce=; Path=/auth/meta/callback; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=0`;
+      if (!stateNonce || !cookieNonce || !timingSafeEqualStr(stateNonce, cookieNonce)) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `${url.origin}/?auth=error&msg=${encodeURIComponent('Invalid OAuth state (CSRF check failed)')}`,
+            'Set-Cookie': clearNonceCookie
+          }
+        });
+      }
+      const appCfg = getMetaAppByKey(db, appKey, env);
+      const redirectClearNonce = (loc) => new Response(null, {
+        status: 302,
+        headers: { Location: loc, 'Set-Cookie': clearNonceCookie }
+      });
       const redirectUri = `${(db.settings.publicBaseUrl || url.origin).replace(/\/$/, '')}/auth/meta/callback`;
-      if (!code || !appCfg.appId || !appCfg.appSecret) return Response.redirect(`${url.origin}/?auth=error`, 302);
+      if (!code || !appCfg.appId || !appCfg.appSecret) return redirectClearNonce(`${url.origin}/?auth=error`);
       try {
         const ver = db.settings.graphApiVersion || 'v21.0';
         const sRes = await fetch(`https://graph.facebook.com/${ver}/oauth/access_token?client_id=${encodeURIComponent(appCfg.appId)}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${encodeURIComponent(appCfg.appSecret)}&code=${encodeURIComponent(code)}`);
@@ -3658,22 +3934,164 @@ export default {
         }
         db.settings.mode = 'live';
         await saveState(env, db);
-        return Response.redirect(`${url.origin}/?auth=success&app=${encodeURIComponent(appKey)}&pages=${pagesFound}&ig=${igFound}`, 302);
+        return redirectClearNonce(`${url.origin}/?auth=success&app=${encodeURIComponent(appKey)}&pages=${pagesFound}&ig=${igFound}`);
       } catch (err) {
-        return Response.redirect(`${url.origin}/?auth=error&msg=${encodeURIComponent(err.message)}`, 302);
+        return redirectClearNonce(`${url.origin}/?auth=error&msg=${encodeURIComponent(err.message)}`);
       }
     }
 
     // --- PROTECTED API ROUTES (Checked against Admin PIN if configured) ---
     if (pathname.startsWith('/api/')) {
+      try {
       const budget = createInvocationBudget();
       const needsCollections = pathname === '/api/state' || pathname === '/api/backup' || pathname === '/api/contacts/export.csv' || pathname === '/api/contacts/sync-from-inbox' || pathname.startsWith('/api/simulate/');
       const forceCollections = pathname === '/api/backup' || pathname === '/api/contacts/export.csv' || pathname === '/api/contacts/sync-from-inbox' || pathname.startsWith('/api/simulate/');
       const db = await loadState(env, url.origin, { includeCollections: needsCollections, forceCollections, budget });
-      if (!(await isAuthorizedAdmin(request, db))) {
+      if (!(await isAuthorizedAdmin(request, db, env))) {
         return jsonResponse({ error: 'مطلوب إدخال كلمة سر لوحة التحكم', locked: true }, 401);
       }
       ctx.waitUntil(recordDailyMetrics(env, { workerRequests: 1, d1Reads: budget.d1Reads, d1Writes: budget.d1Writes }));
+
+      // Authenticated Diagnostics Endpoint (Full operational telemetry, D1 ping, DLQ & Webhook Security Readiness)
+      if (pathname === '/api/diagnostics' && method === 'GET') {
+        const t0 = Date.now();
+        const qSummary = await getQueueSummary(env, budget);
+        let tableCounts = null;
+        let d1LatencyMs = null;
+        if (env.DB) {
+          try {
+            const tc = await env.DB.prepare(
+              `SELECT
+                 (SELECT COUNT(*) FROM inbox_threads) AS inbox,
+                 (SELECT COUNT(*) FROM inbox_messages) AS messages,
+                 (SELECT COUNT(*) FROM contacts_tbl) AS contacts,
+                 (SELECT COUNT(*) FROM activity_logs) AS logs,
+                 (SELECT COUNT(*) FROM event_dedup) AS dedup,
+                 (SELECT COUNT(*) FROM meta_user_cache) AS userCache,
+                 (SELECT COUNT(*) FROM delivery_queue WHERE status IN ('failed','expired')) AS dlqCount`
+            ).first();
+            d1LatencyMs = Date.now() - t0;
+            tableCounts = tc || null;
+          } catch {}
+        }
+        const rawAlerts = await getTokenAlerts(env, budget);
+        const liveAccIds = new Set((db.accounts || []).map(a => a.id));
+        const tokenAlerts = Object.values(rawAlerts || {}).filter(al => liveAccIds.has(al.accountId));
+        const primarySecretReady = !!(db.settings?.appSecret || env.META_APP_SECRET);
+        const secondaryAppsReadiness = (db.settings?.metaApps || [])
+          .filter(m => m?.key && m.key !== 'primary')
+          .map(m => ({ key: m.key, label: m.label || m.key, hasSecret: !!m.appSecret }));
+        return jsonResponse({
+          ok: true,
+          runtime: env.DB ? 'cloudflare-workers-d1-relational' : 'cloudflare-workers-kv',
+          dailyWriteQuota: env.DB ? 100000 : 1000,
+          cronInterval: '2m',
+          relational: !!env.DB,
+          d1LatencyMs,
+          pinProtected: !!getEffectiveAdminPin(db, env),
+          requireWebhookSignature: db.settings?.requireWebhookSignature !== false,
+          timezone: db.settings?.timezone || 'Africa/Cairo',
+          webhookReadiness: { primary: primarySecretReady, secondary: secondaryAppsReadiness },
+          queue: qSummary,
+          counts: {
+            accounts: (db.accounts || []).length,
+            automations: (db.automations || []).length,
+            ...(tableCounts || {})
+          },
+          tokenAlertsCount: tokenAlerts.length
+        });
+      }
+
+      // Real Analytics Rollup API (7d/14d/30d D1 activity & metrics breakdown)
+      if (pathname === '/api/analytics' && method === 'GET') {
+        const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days') || 14)));
+        const summary = await getAnalyticsSummary(env, days, budget);
+        return jsonResponse({ ok: true, rangeDays: days, ...summary });
+      }
+
+      // Dead-Letter Queue (DLQ) Inspection, Retry & Clear
+      if (pathname === '/api/queue/failed' && method === 'GET') {
+        const limit = Number(url.searchParams.get('limit') || 50);
+        const items = await listFailedDeliveryJobs(env, limit, budget);
+        return jsonResponse({ ok: true, items, total: items.length });
+      }
+      if (pathname === '/api/queue/failed' && method === 'DELETE') {
+        const deleted = await clearFailedDeliveryJobs(env, budget);
+        return jsonResponse({ ok: true, deleted });
+      }
+      const dlqRetryMatch = pathname.match(/^\/api\/queue\/([^/]+)\/retry$/);
+      if (dlqRetryMatch && method === 'POST') {
+        const retried = await retryFailedDeliveryJob(env, dlqRetryMatch[1], budget);
+        if (!retried) return jsonResponse({ error: 'Job not found or not failed' }, 404);
+        return jsonResponse({ ok: true, id: dlqRetryMatch[1], status: 'pending' });
+      }
+
+      // Single-Automation Template Export / Import
+      const autoExportMatch = pathname.match(/^\/api\/automations\/([^/]+)\/export$/);
+      if (autoExportMatch && method === 'GET') {
+        const auto = (db.automations || []).find(a => a.id === autoExportMatch[1]);
+        if (!auto) return jsonResponse({ error: 'Automation not found' }, 404);
+        const cleanTemplate = {
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+          name: auto.name,
+          folder: auto.folder || 'عام',
+          triggerType: auto.triggerType || 'any',
+          matchMode: auto.matchMode || 'contains',
+          keywords: auto.keywords || [],
+          excludeKeywords: auto.excludeKeywords || [],
+          publicReply: auto.publicReply || { enabled: false, variations: [] },
+          dmFlow: auto.dmFlow || {},
+          flow: auto.flow ? {
+            nodes: (auto.flow.nodes || []).map(n => n.type === 'trigger'
+              ? { ...n, data: { ...n.data, accountId: '', postId: 'post_all', postIds: ['post_all'], storyId: 'story_all' } }
+              : n),
+            edges: auto.flow.edges || []
+          } : null
+        };
+        return jsonResponse(cleanTemplate);
+      }
+      if (pathname === '/api/automations/import' && method === 'POST') {
+        const parsed = await readJsonBody(request);
+        if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400);
+        const tpl = parsed.data;
+        if (!tpl.name || (tpl.flow && (!Array.isArray(tpl.flow.nodes) || !Array.isArray(tpl.flow.edges)))) {
+          return jsonResponse({ error: 'قالب الأوتوميشن غير صالح' }, 400);
+        }
+        const nowIso = new Date().toISOString();
+        const defaultAccId = db.accounts[0]?.id || 'acc_ig_demo';
+        const importedFlow = tpl.flow ? {
+          nodes: tpl.flow.nodes.map(n => n.type === 'trigger'
+            ? { ...n, data: { ...n.data, accountId: n.data?.accountId || defaultAccId, postId: n.data?.postId || 'post_all', postIds: Array.isArray(n.data?.postIds) && n.data.postIds.length ? n.data.postIds : ['post_all'] } }
+            : n),
+          edges: tpl.flow.edges
+        } : null;
+        const created = {
+          id: genId('auto'),
+          accountId: defaultAccId,
+          folder: String(tpl.folder || 'عام').slice(0, 60),
+          pinned: false,
+          name: String(tpl.name).trim().slice(0, 120),
+          active: false, // Imported templates start paused until user picks Reel/Account
+          postId: 'post_all',
+          postIds: ['post_all'],
+          triggerType: tpl.triggerType || 'any',
+          matchMode: tpl.matchMode || 'contains',
+          keywords: Array.isArray(tpl.keywords) ? tpl.keywords : [],
+          excludeKeywords: Array.isArray(tpl.excludeKeywords) ? tpl.excludeKeywords : [],
+          publicReply: tpl.publicReply || { enabled: false, variations: [] },
+          dmFlow: tpl.dmFlow || { enabled: true, message: '', buttons: [] },
+          flow: importedFlow,
+          versions: [],
+          stats: { triggered: 0, publicReplies: 0, dmsSent: 0, buttonClicks: 0, spark: [0, 0, 0, 0, 0, 0, 0] },
+          createdAt: nowIso,
+          updatedAt: nowIso
+        };
+        if (!created.flow) created.flow = buildFlowFromAutomation(created);
+        db.automations.unshift(created);
+        await saveState(env, db, budget);
+        return jsonResponse(created, 201);
+      }
 
       // Live Usage & Limits Dashboard Telemetry (ZERO secrets exposed!)
       if (pathname === '/api/usage' && method === 'GET') {
@@ -3778,33 +4196,11 @@ export default {
           }
           await saveState(env, db, budget);
         }
-        // SECURITY: NEVER expose Meta access tokens, App Secret, Telegram Bot Token, or Admin PIN to client-side JS!
-        const safeSettings = {
-          ...db.settings,
-          appSecret: '',
-          hasAppSecret: !!(db.settings?.appSecret),
-          metaApps: (db.settings?.metaApps || []).map(ma => ({
-            key: ma.key,
-            label: ma.label,
-            appId: ma.appId,
-            verifyToken: ma.verifyToken,
-            hasSecret: !!(ma.appSecret)
-          })),
-          telegramBotToken: '',
-          hasTelegramBotToken: !!(db.settings?.telegramBotToken),
-          adminPin: '',
-          hasAdminPin: !!(db.settings?.adminPin)
-        };
+        // SECURITY: NEVER expose Meta access tokens, App Secret, AI Key, Telegram Bot Token, or Admin PIN to client-side JS!
         const rawAlerts = await getTokenAlerts(env, budget);
         const liveAccIds = new Set((db.accounts || []).map(a => a.id));
         const tokenAlerts = Object.values(rawAlerts || {}).filter(al => liveAccIds.has(al.accountId));
-        const safeDb = {
-          ...db,
-          settings: safeSettings,
-          accounts: (db.accounts || []).map(a => ({ ...a, accessToken: '', hasToken: !!a.accessToken })),
-          tokenAlerts
-        };
-        return jsonResponse(safeDb);
+        return jsonResponse(sanitizeStateForClient(db, tokenAlerts));
       }
 
       if (pathname === '/api/backup' && method === 'GET') {
@@ -3815,12 +4211,19 @@ export default {
             appSecret: '',
             metaApps: (db.settings?.metaApps || []).map(ma => ({ ...ma, appSecret: '' })),
             telegramBotToken: '',
-            adminPin: ''
+            aiApiKey: '',
+            adminPin: '',
+            sessionSecret: undefined
           },
           accounts: (db.accounts || []).map(a => ({ ...a, accessToken: '' }))
         };
         return new Response(JSON.stringify(sanitized, null, 2), {
-          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="replyflow-backup-${new Date().toISOString().slice(0, 10)}.json"` }
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Disposition': `attachment; filename="replyflow-backup-${new Date().toISOString().slice(0, 10)}.json"`
+          }
         });
       }
 
@@ -3831,7 +4234,10 @@ export default {
         // Preserve ALL live secrets & tokens if imported backup had them redacted (Primary App Secret, Secondary Meta App Secrets, Admin PIN, Telegram Token, OAuth Tokens)
         if (!body.settings.appSecret && db.settings?.appSecret) body.settings.appSecret = db.settings.appSecret;
         if (!body.settings.telegramBotToken && db.settings?.telegramBotToken) body.settings.telegramBotToken = db.settings.telegramBotToken;
+        if (!body.settings.aiApiKey && db.settings?.aiApiKey) body.settings.aiApiKey = db.settings.aiApiKey;
         if (!body.settings.adminPin && db.settings?.adminPin) body.settings.adminPin = db.settings.adminPin;
+        if (db.settings?.sessionSecret) body.settings.sessionSecret = db.settings.sessionSecret;
+        body.settings.sessionVersion = Math.max(Number(db.settings?.sessionVersion || 1), Number(body.settings?.sessionVersion || 1));
         const liveMetaApps = Array.isArray(db.settings?.metaApps) ? db.settings.metaApps : [];
         if (Array.isArray(body.settings.metaApps)) {
           body.settings.metaApps = body.settings.metaApps.map(ma => {
@@ -3864,10 +4270,15 @@ export default {
         const rows = (db.contacts || []).map(c => [
           `@${c.username}`, c.platform || 'instagram', c.isFollower ? 'Yes' : 'No',
           c.whatsapp || '', c.email || '', (c.tags || []).join(' | '),
-          String(c.notes || '').replace(/"/g, '""'), String(c.interactions || 1), String(c.lastComment || '').replace(/"/g, '""')
-        ].map(v => `"${v}"`).join(','));
+          String(c.notes || ''), String(c.interactions || 1), String(c.lastComment || '')
+        ].map(csvSafeCell).join(','));
         return new Response('\uFEFF' + [header.join(','), ...rows].join('\r\n'), {
-          headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="replyflow-contacts-${new Date().toISOString().slice(0, 10)}.csv"` }
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Disposition': `attachment; filename="replyflow-contacts-${new Date().toISOString().slice(0, 10)}.csv"`
+          }
         });
       }
 
@@ -3974,13 +4385,22 @@ export default {
         return jsonResponse({ error: 'المحادثة غير موجودة' }, 404);
       }
 
-      // Mini Link Hub CRUD (#42)
+      // Mini Link Hub CRUD (#42) — Strict URL Validation
       if (pathname === '/api/link-hub' && method === 'PUT') {
-        const body = await request.json();
+        const parsed = await readJsonBody(request);
+        if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400);
+        const body = parsed.data;
+        const rawLinks = Array.isArray(body.links) ? body.links : [];
+        const cleanLinks = [];
+        for (const l of rawLinks) {
+          const validUrl = validateHttpUrl(l?.url);
+          if (!validUrl) return jsonResponse({ error: `رابط غير صالح في Link Hub: ${String(l?.url || '').slice(0, 80)} (يجب أن يبدأ بـ https:// أو http://)` }, 400);
+          cleanLinks.push({ id: l.id || genId('lh'), label: String(l.label || 'رابط').slice(0, 100), url: validUrl, clicks: Number(l.clicks || 0) });
+        }
         db.linkHubs = db.linkHubs || [];
         const slug = String(body.slug || 'links').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'links';
         const idx = db.linkHubs.findIndex(h => h.slug === slug);
-        const hubObj = { slug, title: body.title || 'روابطي', bio: body.bio || '', views: idx >= 0 ? (db.linkHubs[idx].views || 0) : 0, links: Array.isArray(body.links) ? body.links : [] };
+        const hubObj = { slug, title: String(body.title || 'روابطي').slice(0, 120), bio: String(body.bio || '').slice(0, 300), views: idx >= 0 ? (db.linkHubs[idx].views || 0) : 0, links: cleanLinks };
         if (idx >= 0) db.linkHubs[idx] = hubObj; else db.linkHubs.push(hubObj);
         await saveState(env, db);
         return jsonResponse(hubObj);
@@ -4004,38 +4424,57 @@ export default {
       }
 
       if (pathname === '/api/settings' && method === 'PUT') {
-        const body = await request.json();
-        const merged = { ...db.settings, ...body };
-        // Preserve secrets when client omits or sends empty masked placeholder
+        const parsed = await readJsonBody(request);
+        if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400);
+        const body = parsed.data;
+        const allowedKeys = [
+          'mode', 'uiLang', 'metaAppId', 'appSecret', 'publicBaseUrl', 'verifyToken', 'graphApiVersion',
+          'globalPaused', 'maxDmsPerHour', 'minDelaySec', 'maxDelaySec', 'delayApologyEnabled',
+          'delayApologyText', 'ignoreNestedReplies', 'maxFailedFollowChecks', 'testBypassHandles',
+          'quietHoursEnabled', 'quietStart', 'quietEnd', 'timezone', 'requireWebhookSignature',
+          'autoUtm', 'enableInbox', 'enableContacts', 'enableLinkHub',
+          'adminPin', 'telegramBotToken', 'telegramChatId', 'aiApiKey'
+        ];
+        const merged = { ...db.settings };
+        for (const k of allowedKeys) {
+          if (Object.prototype.hasOwnProperty.call(body, k)) merged[k] = body[k];
+        }
+        if (merged.uiLang !== undefined) {
+          merged.uiLang = merged.uiLang === 'en' ? 'en' : 'ar';
+        }
+        // Preserve ALL secrets when client omits or sends empty masked placeholder
         if (!body.appSecret && db.settings.appSecret && !body.clearAppSecret) merged.appSecret = db.settings.appSecret;
         if (!body.telegramBotToken && db.settings.telegramBotToken && !body.clearTelegramBotToken) merged.telegramBotToken = db.settings.telegramBotToken;
+        if (!body.aiApiKey && db.settings.aiApiKey && !body.clearAiApiKey) merged.aiApiKey = db.settings.aiApiKey;
         if (body.clearAdminPin) {
           merged.adminPin = '';
-        } else if (body.adminPin === undefined && db.settings.adminPin) {
+          merged.sessionVersion = Number(db.settings.sessionVersion || 1) + 1;
+        } else if ((!body.adminPin || !String(body.adminPin).trim()) && db.settings.adminPin) {
+          // CRITICAL: Empty string "" MUST preserve existing PIN (never silently unlock admin panel!)
           merged.adminPin = db.settings.adminPin;
+        } else if (body.adminPin && String(body.adminPin).trim() !== String(db.settings.adminPin || '').trim()) {
+          merged.adminPin = String(body.adminPin).trim();
+          merged.sessionVersion = Number(db.settings.sessionVersion || 1) + 1;
         }
-        delete merged.clearAdminPin;
-        delete merged.clearAppSecret;
-        delete merged.clearTelegramBotToken;
+        if (merged.timezone) {
+          try { new Intl.DateTimeFormat('en-GB', { timeZone: String(merged.timezone) }); }
+          catch { merged.timezone = db.settings.timezone || 'Africa/Cairo'; }
+        }
         db.settings = merged;
+        const effectivePin = getEffectiveAdminPin(db, env);
+        if (effectivePin) {
+          getOrInitSessionSecret(db, env);
+        }
         await saveState(env, db, budget);
         const headers = {};
         const secureFlag = url.protocol === 'https:' ? '; Secure' : '';
-        if (db.settings.adminPin) {
-          const tok = await signPinToken(db.settings.adminPin);
+        if (effectivePin) {
+          const tok = await signPinToken(effectivePin, env, Number(db.settings.sessionVersion || 1), 0, db);
           headers['Set-Cookie'] = `rf_auth=${tok}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=2592000`;
         } else if (body.clearAdminPin) {
           headers['Set-Cookie'] = `rf_auth=; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=0`;
         }
-        return jsonResponse({
-          ...db.settings,
-          appSecret: '',
-          hasAppSecret: !!(db.settings.appSecret),
-          telegramBotToken: '',
-          hasTelegramBotToken: !!(db.settings.telegramBotToken),
-          adminPin: '',
-          hasAdminPin: !!(db.settings.adminPin)
-        }, 200, headers);
+        return jsonResponse(sanitizeSettingsForClient(db.settings), 200, headers);
       }
 
       if (pathname === '/api/contacts' && method === 'POST') {
@@ -4355,17 +4794,13 @@ export default {
         const thr = (db.inbox || []).find(t => t.username.toLowerCase() === username.toLowerCase());
         if (thr?.pausedBot) return jsonResponse({ matched: false, reason: 'البوت موقوف لهذه المحادثة (وضع الرد البشري Handover)' });
 
-        const norm = normalizeArabic(commentText);
         const auto = db.automations.find(a => {
           if (!a.active) return false;
           const cfg = resolveCfg(a);
           if ((cfg.channel || 'comment') !== 'comment') return false;
-          if (cfg.expiresAt && new Date(cfg.expiresAt).getTime() < Date.now()) return false;
-          const ex = (cfg.excludeKeywords || []).map(normalizeArabic).filter(Boolean);
-          if (ex.length && ex.some(w => norm.includes(w))) return false;
+          if (!isWithinScheduleWindow(cfg)) return false;
           if (!cfg.postIds.includes('post_all') && !cfg.postIds.includes('post_next') && !cfg.postIds.includes(postId)) return false;
-          if (cfg.triggerType === 'any') return true;
-          return (cfg.keywords || []).some(k => norm.includes(normalizeArabic(k)));
+          return matchesAutomationKeywords(commentText, cfg, { allowAnyWhenEmpty: true });
         });
         if (!auto) return jsonResponse({ matched: false, reason: 'الكومنت لم يطابق أي كلمة مفتاحية' });
         const cfg = resolveCfg(auto);
@@ -4516,15 +4951,27 @@ export default {
         }
         await saveState(env, fresh, budget);
         await migrateLegacyToRelational(env, fresh, budget);
-        return jsonResponse(fresh);
+        return jsonResponse(sanitizeStateForClient(fresh, []));
       }
 
       return jsonResponse({ error: 'Unknown API route' }, 404);
+      } catch (apiErr) {
+        if (apiErr instanceof SyntaxError) {
+          return jsonResponse({ error: 'Malformed JSON body' }, 400);
+        }
+        console.error(JSON.stringify({ event: 'api_error', pathname, method, error: String(apiErr?.message || apiErr) }));
+        return jsonResponse({ error: 'Internal server error' }, 500);
+      }
     }
 
-    // Serve static frontend assets
+    // Serve static frontend assets with security headers
     if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      const secHeaders = new Headers(assetRes.headers);
+      secHeaders.set('X-Content-Type-Options', 'nosniff');
+      secHeaders.set('X-Frame-Options', 'DENY');
+      secHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      return new Response(assetRes.body, { status: assetRes.status, statusText: assetRes.statusText, headers: secHeaders });
     }
     return new Response('Not Found', { status: 404 });
   },

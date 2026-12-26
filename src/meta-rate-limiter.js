@@ -62,6 +62,8 @@ export function parseMetaUsageHeaders(headers) {
     if (rawBuc) {
       const parsed = JSON.parse(rawBuc);
       let worst = null;
+      let maxBucPct = 0;
+      let maxBucRegain = 0;
       const allBuckets = [];
       if (parsed && typeof parsed === 'object') {
         for (const [assetId, list] of Object.entries(parsed)) {
@@ -83,16 +85,23 @@ export function parseMetaUsageHeaders(headers) {
               maxPct
             };
             allBuckets.push(bucket);
-            if (!worst || bucket.maxPct > worst.maxPct || bucket.estimated_time_to_regain_access > worst.estimated_time_to_regain_access) {
+            if (maxPct > maxBucPct) maxBucPct = maxPct;
+            if (estimated_time_to_regain_access > maxBucRegain) maxBucRegain = estimated_time_to_regain_access;
+            if (!worst || bucket.maxPct > worst.maxPct) {
               worst = bucket;
             }
           }
         }
       }
       if (worst) {
-        result.bucUsage = { ...worst, allBuckets };
-        result.maxPct = Math.max(result.maxPct, worst.maxPct);
-        result.estimatedRegainMin = Math.max(result.estimatedRegainMin, worst.estimated_time_to_regain_access);
+        result.bucUsage = {
+          ...worst,
+          maxPct: maxBucPct,
+          estimated_time_to_regain_access: maxBucRegain,
+          allBuckets
+        };
+        result.maxPct = Math.max(result.maxPct, maxBucPct);
+        result.estimatedRegainMin = Math.max(result.estimatedRegainMin, maxBucRegain);
       }
     }
   } catch {}

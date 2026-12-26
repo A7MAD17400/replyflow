@@ -774,6 +774,44 @@ body[data-theme="light"] #themeToggleBtn svg:last-child {
   transform: translateX(-16px);
 }
 
+html[dir="ltr"] .toggle-slider:before {
+  right: auto;
+  left: 3px;
+}
+html[dir="ltr"] .toggle-switch input:checked + .toggle-slider:before {
+  transform: translateX(16px);
+}
+html[dir="ltr"] #backToAutosBtn svg {
+  transform: scaleX(-1);
+}
+html[dir="ltr"] .stat-value {
+  text-align: start;
+}
+.flow-canvas {
+  touch-action: none;
+}
+.toast.toast-error {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(38, 14, 18, 0.96);
+  color: #fecaca;
+}
+.toast.toast-warn {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(38, 28, 10, 0.96);
+  color: #fde68a;
+}
+.toast.toast-success {
+  border-color: rgba(16, 185, 129, 0.5);
+}
+.cmd-item.is-active {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(139, 92, 246, 0.45);
+}
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 2px solid var(--primary, #8b5cf6);
+  outline-offset: 2px;
+}
+
 .copy-code-row {
   display: flex;
   gap: 8px;

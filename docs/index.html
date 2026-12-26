@@ -771,7 +771,8 @@
       line-height: 1.6;
       word-break: break-word;
     }
-    html[dir="rtl"] .prompt-code { font-family: 'Alexandria', sans-serif; font-size: 13px; }
+    html[dir="rtl"] .prompt-code { font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: 13px; }
+    a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
     /* Minimalist Architectural Capacity Metrics */
     .metrics-band {
@@ -1750,7 +1751,13 @@
 
     window.setSimStep = function (s) { simStep = s; updatePlayground(); };
 
+    let replayTimer = null;
+    function stopReplay() {
+      if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+    }
+
     function switchFlow(type) {
+      stopReplay();
       flowType = type;
       simStep = 2;
       document.getElementById('flowCommentBtn').classList.toggle('active', type === 'comment');
@@ -1761,6 +1768,7 @@
     }
 
     document.getElementById('igNextBtn').addEventListener('click', () => {
+      stopReplay();
       const maxStep = getMaxStep();
       simStep = simStep >= maxStep ? 1 : simStep + 1;
       updatePlayground();
@@ -1769,32 +1777,44 @@
     document.getElementById('flowStoryBtn').addEventListener('click', () => switchFlow('story'));
     document.getElementById('flowFbBtn').addEventListener('click', () => switchFlow('facebook'));
     document.getElementById('visNewBtn').addEventListener('click', () => {
+      stopReplay();
       visitorMode = 'new'; simStep = 2;
       document.getElementById('visNewBtn').classList.add('active');
       document.getElementById('visFolBtn').classList.remove('active');
       updatePlayground();
     });
     document.getElementById('visFolBtn').addEventListener('click', () => {
+      stopReplay();
       visitorMode = 'follower'; simStep = 2;
       document.getElementById('visFolBtn').classList.add('active');
       document.getElementById('visNewBtn').classList.remove('active');
       updatePlayground();
     });
     document.getElementById('pgResetLayoutBtn').addEventListener('click', () => {
+      stopReplay();
       renderNodeStage(true);
       updatePlayground();
     });
     document.getElementById('pgReplayBtn').addEventListener('click', () => {
+      stopReplay();
       simStep = 1;
       updatePlayground();
       const maxStep = getMaxStep();
       let s = 1;
-      const iv = setInterval(() => {
+      replayTimer = setInterval(() => {
         s++;
-        if (s > maxStep) { clearInterval(iv); return; }
+        if (s > maxStep) { stopReplay(); return; }
         simStep = s;
         updatePlayground();
       }, 900);
+    });
+    document.getElementById('igChatFeed')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button.msg-btn.link');
+      if (!btn || btn.dataset.opened === '1') return;
+      btn.dataset.opened = '1';
+      const origHtml = btn.innerHTML;
+      btn.textContent = currentLang === 'ar' ? '✓ تم فتح الرابط التجريبي' : '✓ Demo link opened';
+      setTimeout(() => { btn.innerHTML = origHtml; delete btn.dataset.opened; }, 1600);
     });
 
     function renderSurgePanel() {
@@ -1841,7 +1861,22 @@
 
     document.getElementById('btnLangEn').addEventListener('click', () => setLang('en'));
     document.getElementById('btnLangAr').addEventListener('click', () => setLang('ar'));
-    window.addEventListener('resize', () => drawWires());
+    window.addEventListener('resize', () => {
+      const stage = document.getElementById('pgNodeStage');
+      if (stage) {
+        const sw = stage.clientWidth;
+        const sh = stage.clientHeight;
+        stage.querySelectorAll('.stage-node').forEach(el => {
+          const maxX = Math.max(8, sw - el.offsetWidth - 8);
+          const maxY = Math.max(8, sh - el.offsetHeight - 8);
+          const nx = Math.min(maxX, Math.max(8, parseFloat(el.style.left) || 8));
+          const ny = Math.min(maxY, Math.max(8, parseFloat(el.style.top) || 8));
+          el.style.left = nx + 'px';
+          el.style.top = ny + 'px';
+        });
+      }
+      drawWires();
+    });
 
     setLang('en');
   </script>

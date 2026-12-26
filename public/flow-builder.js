@@ -33,11 +33,19 @@ window.FlowBuilder = (function () {
     if (saveBtn) saveBtn.classList.remove('has-unsaved');
   }
 
+  function updateHistoryButtons() {
+    const uBtn = document.getElementById('undoFlowBtn');
+    const rBtn = document.getElementById('redoFlowBtn');
+    if (uBtn) uBtn.disabled = history.length === 0;
+    if (rBtn) rBtn.disabled = redoStack.length === 0;
+  }
+
   function pushHistory() {
     history.push(JSON.stringify(flow));
     if (history.length > 40) history.shift();
     redoStack = [];
     markDirty();
+    updateHistoryButtons();
   }
 
   function undo() {
@@ -49,6 +57,7 @@ window.FlowBuilder = (function () {
       const n = flow.nodes.find(x => x.id === selectedNodeId);
       if (n) renderInspector(n); else closeInspector();
     }
+    updateHistoryButtons();
   }
 
   function redo() {
@@ -56,6 +65,11 @@ window.FlowBuilder = (function () {
     history.push(JSON.stringify(flow));
     flow = JSON.parse(redoStack.pop());
     render();
+    if (selectedNodeId) {
+      const n = flow.nodes.find(x => x.id === selectedNodeId);
+      if (n) renderInspector(n); else closeInspector();
+    }
+    updateHistoryButtons();
   }
   let zoom = 1;
   let pan = { x: 0, y: 0 };
@@ -582,6 +596,8 @@ window.FlowBuilder = (function () {
     selectedNodeId = null;
     history = [];
     redoStack = [];
+    updateHistoryButtons();
+    markSaved();
     closeInspector();
     centerCanvas();
     render();
@@ -862,7 +878,7 @@ window.FlowBuilder = (function () {
                 : 'ريل';
       return `
         <div class="node-reel-banner">
-          ${post?.coverUrl ? `<img src="${post.coverUrl}" alt="" />` : ''}
+          ${(post?.coverUrl && window.safeHttpUrl?.(post.coverUrl)) ? `<img src="${esc(window.safeHttpUrl(post.coverUrl))}" alt="" />` : ''}
           <div class="node-reel-banner-ov">
             <div class="node-reel-top-row">
               <div style="display:flex; gap:5px; align-items:center;">
@@ -1068,7 +1084,7 @@ window.FlowBuilder = (function () {
           if (ke.key === 'Enter') { ke.preventDefault(); inp.blur(); }
           if (ke.key === 'Escape') { inp.value = node.title || meta.title; inp.blur(); }
         });
-        inp.addEventListener('mousedown', (me) => me.stopPropagation());
+        inp.addEventListener('pointerdown', (me) => me.stopPropagation());
       };
 
       const titleSpan = el.querySelector('.node-title-text');
@@ -1134,9 +1150,10 @@ window.FlowBuilder = (function () {
         window.openContextMenu(e.clientX, e.clientY, items);
       });
 
-      // Drag node with tactile lift shadow
-      el.addEventListener('mousedown', (e) => {
-        if (e.target.closest('.node-del-btn') || e.target.closest('.node-port') || e.target.closest('.node-title-input')) return;
+      // Drag node with tactile lift shadow (Pointer Events: mouse + touch!)
+      el.addEventListener('pointerdown', (e) => {
+        if ((e.button && e.button !== 0) || e.isPrimary === false) return;
+        if (e.target.closest('.node-del-btn') || e.target.closest('.node-port') || e.target.closest('.node-title-input') || e.target.closest('[data-open-gallery]')) return;
         e.stopPropagation();
         const rect = document.getElementById('flowCanvas').getBoundingClientRect();
         const mouseStageX = (e.clientX - rect.left - pan.x) / zoom;
@@ -1145,6 +1162,7 @@ window.FlowBuilder = (function () {
         dragOffset.x = mouseStageX - node.x;
         dragOffset.y = mouseStageY - node.y;
         node._moved = false;
+        node._dragStartSnap = JSON.stringify(flow);
         el.classList.add('dragging');
       });
 
@@ -1181,7 +1199,7 @@ window.FlowBuilder = (function () {
       // Quick 1-click Multi-Select Reel/Carousel gallery swap directly from the Trigger node card!
       const swapBtn = el.querySelector('[data-open-gallery]');
       if (swapBtn) {
-        swapBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+        swapBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
         swapBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (window.openMediaGallery) {
@@ -1208,7 +1226,8 @@ window.FlowBuilder = (function () {
 
       // Start wiring from unified "+" output port (drag to ANYWHERE on a valid target node OR drop on empty canvas to spawn!)
       el.querySelectorAll('[data-port-type="out"]').forEach(portEl => {
-        portEl.addEventListener('mousedown', (e) => {
+        portEl.addEventListener('pointerdown', (e) => {
+          if ((e.button && e.button !== 0) || e.isPrimary === false) return;
           e.stopPropagation();
           hideDropPicker();
           const pos = getPortCoords(node.id, portEl.dataset.portName || 'out', 'out');
@@ -1231,7 +1250,7 @@ window.FlowBuilder = (function () {
 
       // Drop wiring onto input port (enforces strict stage & cycle rules!)
       el.querySelectorAll('[data-port-type="in"]').forEach(portEl => {
-        portEl.addEventListener('mouseup', (e) => {
+        portEl.addEventListener('pointerup', (e) => {
           e.stopPropagation();
           if (connectingFrom && connectingFrom.nodeId !== node.id) {
             const fromNode = flow.nodes.find(n => n.id === connectingFrom.nodeId);
@@ -1448,38 +1467,79 @@ window.FlowBuilder = (function () {
   }
 
   let _lastHealthNodeId = null;
-  function updateFlowHealth() {
-    const pill = document.getElementById('flowHealthPill');
-    if (!pill) return;
-    const issues = [];
+  function isValidHttpUrlFb(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return false;
+    try {
+      const u = new URL(s);
+      return u.protocol === 'https:' || u.protocol === 'http:';
+    } catch { return false; }
+  }
+
+  function validateFlow() {
+    const errors = [];
+    const warnings = [];
     const reachable = getReachableNodeIds();
     const trig = flow.nodes.find(n => n.type === 'trigger');
-    if (trig && trig.data?.triggerType !== 'any' && !(trig.data?.keywords || []).length) {
-      issues.push({ nodeId: trig.id, msg: 'اختر كلمات مفتاحية أو حوّله لكل الكومنتات' });
+    if (trig && trig.data?.triggerType !== 'any') {
+      const cleanKws = (trig.data?.keywords || []).map(k => String(k || '').trim()).filter(Boolean);
+      if (!cleanKws.length) {
+        errors.push({ nodeId: trig.id, msg: 'اختر كلمات مفتاحية أو حوّل التريجر لكل الكومنتات' });
+      }
     }
     const dmNodes = flow.nodes.filter(n => (n.type === 'dm_message' || n.type === 'dm_card') && reachable.has(n.id));
     if (!dmNodes.length) {
-      issues.push({ nodeId: trig?.id, msg: 'لا توجد خطوة رسالة DM متوصلة' });
+      warnings.push({ nodeId: trig?.id, msg: 'لا توجد خطوة رسالة DM متوصلة' });
     }
     for (const dn of dmNodes) {
+      const msgTxt = String(dn.data?.message || dn.data?.title || '').trim();
+      const subTxt = String(dn.data?.subtitle || '').trim();
+      const exMsgTxt = String(dn.data?.existingFollowerMessage || '').trim();
+      const exSubTxt = String(dn.data?.existingFollowerSubtitle || '').trim();
+      if (!msgTxt && !exMsgTxt) {
+        errors.push({ nodeId: dn.id, msg: 'نص رسالة الـ DM فاضي — اكتب الرسالة قبل الحفظ' });
+      }
+      if (Array.from(msgTxt).length > 640 || Array.from(exMsgTxt).length > 640) {
+        errors.push({ nodeId: dn.id, msg: 'نص رسالة الـ DM أطول من 640 حرف (حد إنستجرام)' });
+      } else if ((subTxt && Array.from(msgTxt).length > 80) || (exSubTxt && Array.from(exMsgTxt).length > 80)) {
+        errors.push({ nodeId: dn.id, msg: 'عند استخدام سطر ثانوي، العنوان لا يتعدى 80 حرف' });
+      }
       const urlBtns = (dn.data?.buttons || []).filter(b => b.type === 'url');
       for (const b of urlBtns) {
         const val = String(b.value || '').trim();
-        if (!val || /example\.com/i.test(val)) {
-          issues.push({ nodeId: dn.id, msg: 'غيّر الرابط التجريبي (example.com) للينك الحقيقي' });
+        if (!val) {
+          errors.push({ nodeId: dn.id, msg: 'في زر رابط فاضي — اكتب رابط يبدأ بـ https://' });
+          break;
+        }
+        if (!isValidHttpUrlFb(val)) {
+          errors.push({ nodeId: dn.id, msg: 'رابط غير صالح — لازم يبدأ بـ https:// أو http://' });
+          break;
+        }
+        if (/example\.com/i.test(val)) {
+          warnings.push({ nodeId: dn.id, msg: 'غيّر الرابط التجريبي (example.com) للينك الحقيقي' });
           break;
         }
       }
       const longBtn = (dn.data?.buttons || []).find(b => Array.from(String(b.label || '')).length > 20);
       if (longBtn) {
-        issues.push({ nodeId: dn.id, msg: 'نص زر أطول من 20 حرف (حد إنستجرام)' });
+        errors.push({ nodeId: dn.id, msg: 'نص زر أطول من 20 حرف (حد إنستجرام)' });
       }
+    }
+    const whNode = flow.nodes.find(n => n.type === 'webhook_http' && reachable.has(n.id));
+    if (whNode && whNode.data?.url && !String(whNode.data.url).trim().startsWith('https://')) {
+      errors.push({ nodeId: whNode.id, msg: 'رابط الـ Webhook الخارجي لازم يبدأ بـ https://' });
     }
     const disconnected = flow.nodes.find(n => n.type !== 'trigger' && n.type !== 'sticky_note' && !reachable.has(n.id));
     if (disconnected) {
-      issues.push({ nodeId: disconnected.id, msg: `خطوة «${disconnected.title || disconnected.type}» مش متوصلة` });
+      warnings.push({ nodeId: disconnected.id, msg: `خطوة «${disconnected.title || disconnected.type}» مش متوصلة` });
     }
+    return { errors, warnings, all: [...errors, ...warnings] };
+  }
 
+  function updateFlowHealth() {
+    const pill = document.getElementById('flowHealthPill');
+    if (!pill) return;
+    const { errors, all: issues } = validateFlow();
     if (!issues.length) {
       _lastHealthNodeId = null;
       pill.className = 'flow-health-pill ok';
@@ -1941,7 +2001,7 @@ window.FlowBuilder = (function () {
       const multiListHtml = selectedPosts.length > 1
         ? `<div class="ins-selected-media-list">${selectedPosts.map(sp => `
             <div class="ins-sel-media-row">
-              ${sp.coverUrl ? `<img src="${sp.coverUrl}" alt="" />` : ''}
+              ${(sp.coverUrl && window.safeHttpUrl?.(sp.coverUrl)) ? `<img src="${esc(window.safeHttpUrl(sp.coverUrl))}" alt="" />` : ''}
               <span>${esc(sp.title)}</span>
               <button type="button" class="ins-sel-media-del" data-rmpost="${sp.id}" title="إزالة">×</button>
             </div>
@@ -1971,7 +2031,7 @@ window.FlowBuilder = (function () {
         <div class="form-group">
           <label>الريلز أو الكاروسيل المستهدفة <span class="label-sub-hint">تقدر تختار أكتر من واحد</span></label>
           <button type="button" class="inspector-media-picker-btn" id="openTriggerGalleryBtn">
-            ${post?.coverUrl ? `<img src="${post.coverUrl}" alt="" />` : ''}
+            ${(post?.coverUrl && window.safeHttpUrl?.(post.coverUrl)) ? `<img src="${esc(window.safeHttpUrl(post.coverUrl))}" alt="" />` : ''}
             <div style="min-width:0;">
               <span class="media-type-tag">${tLabel}</span>
               <strong style="display:block; font-size:12.5px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(selectedPosts.length > 1 ? `${post?.title} (+${selectedPosts.length - 1} أخرى)` : (post ? post.title : 'اختر بوست أو ريل'))}</strong>
@@ -2838,19 +2898,24 @@ window.FlowBuilder = (function () {
         opening: {
           enabled: !!(opening && isConnected(opening.id)),
           message: opening?.data?.message || '',
+          subtitle: opening?.data?.subtitle || '',
           buttonText: opening?.data?.buttonText || 'START'
         },
         followGate: {
           enabled: !!(follow && isConnected(follow.id)),
           message: follow?.data?.requestMessage || '',
+          subtitle: follow?.data?.requestSubtitle || '',
           notFollowingMessage: follow?.data?.notFollowingMessage || '',
+          notFollowingSubtitle: follow?.data?.notFollowingSubtitle || '',
           buttonText: follow?.data?.confirmButtonText || 'عملت فولو',
           showProfileButton: follow?.data?.showProfileButton !== false,
           profileButtonText: follow?.data?.profileButtonText || 'البروفايل',
           autoSendOnFollow: true
         },
         message: dm?.data?.message || dm?.data?.existingFollowerMessage || '',
+        subtitle: dm?.data?.subtitle || '',
         existingFollowerMessage: (follow && isConnected(follow.id)) ? (dm?.data?.existingFollowerMessage || '') : '',
+        existingFollowerSubtitle: (follow && isConnected(follow.id)) ? (dm?.data?.existingFollowerSubtitle || '') : '',
         buttons: dm?.data?.buttons || []
       },
       flow: JSON.parse(JSON.stringify(flow))
@@ -2874,8 +2939,9 @@ window.FlowBuilder = (function () {
       });
     });
 
-    canvas.addEventListener('mousedown', (e) => {
-      if (e.target.closest('.flow-node') || e.target.closest('.flow-zoom-controls') || e.target.closest('#canvasDropPicker')) return;
+    canvas.addEventListener('pointerdown', (e) => {
+      if ((e.button && e.button !== 0) || e.isPrimary === false) return;
+      if (e.target.closest('.flow-node') || e.target.closest('.flow-zoom-controls') || e.target.closest('#canvasDropPicker') || e.target.closest('.flow-minimap')) return;
       isPanning = true;
       panStart.x = e.clientX - pan.x;
       panStart.y = e.clientY - pan.y;
@@ -2883,7 +2949,7 @@ window.FlowBuilder = (function () {
       hideDropPicker();
     });
 
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (draggingNode) {
         const rect = canvas.getBoundingClientRect();
         const mx = (e.clientX - rect.left - pan.x) / zoom;
@@ -2911,8 +2977,9 @@ window.FlowBuilder = (function () {
           x: (e.clientX - rect.left - pan.x) / zoom,
           y: (e.clientY - rect.top - pan.y) / zoom
         };
-        // Rule-guarded magnetic drop-anywhere node detection: snaps on valid targets, shows clear red rule hint on invalid targets!
-        const hitNodeEl = e.target?.closest?.('.flow-node');
+        // Touch-safe hit testing via elementFromPoint (avoids implicit touch pointer-capture trapping e.target on source port!)
+        const underPointer = document.elementFromPoint(e.clientX, e.clientY);
+        const hitNodeEl = underPointer?.closest?.('.flow-node') || e.target?.closest?.('.flow-node');
         const hitId = hitNodeEl?.dataset?.nodeId || null;
         const hitNode = hitId ? flow.nodes.find(n => n.id === hitId) : null;
         const fromNode = flow.nodes.find(n => n.id === connectingFrom.nodeId);
@@ -3012,14 +3079,31 @@ window.FlowBuilder = (function () {
       });
     });
 
-    window.addEventListener('mouseup', (e) => {
+    const finishPointerInteraction = (e) => {
+      const isCancelled = e.type === 'pointercancel';
       if (draggingNode) {
         document.querySelector(`.flow-node[data-node-id="${draggingNode.id}"]`)?.classList.remove('dragging');
-        if (draggingNode._moved) markDirty();
+        if (!isCancelled && draggingNode._moved) {
+          if (draggingNode._dragStartSnap) {
+            history.push(draggingNode._dragStartSnap);
+            if (history.length > 40) history.shift();
+            redoStack = [];
+            updateHistoryButtons();
+          }
+          markDirty();
+        }
+        delete draggingNode._dragStartSnap;
       }
       draggingNode = null;
       isPanning = false;
       if (connectingFrom) {
+        if (isCancelled) {
+          clearWiringVisuals();
+          connectingFrom = null;
+          tempMousePos = null;
+          renderEdges();
+          return;
+        }
         if (magneticTargetNodeId) {
           const fromNode = flow.nodes.find(n => n.id === connectingFrom.nodeId);
           const targetNode = flow.nodes.find(n => n.id === magneticTargetNodeId);
@@ -3052,7 +3136,8 @@ window.FlowBuilder = (function () {
           return;
         }
         clearWiringVisuals();
-        const droppedOnCanvas = e.target.closest?.('#flowCanvas') && !e.target.closest?.('[data-port-type="in"]');
+        const dropEl = document.elementFromPoint(e.clientX, e.clientY) || e.target;
+        const droppedOnCanvas = dropEl?.closest?.('#flowCanvas') && !dropEl?.closest?.('[data-port-type="in"]');
         if (droppedOnCanvas) {
           const rect = canvas.getBoundingClientRect();
           const dropStageX = connectingFrom.moved
@@ -3067,7 +3152,9 @@ window.FlowBuilder = (function () {
         tempMousePos = null;
         renderEdges();
       }
-    });
+    };
+    window.addEventListener('pointerup', finishPointerInteraction);
+    window.addEventListener('pointercancel', finishPointerInteraction);
 
     canvas.addEventListener('click', (e) => {
       addMenu?.classList.remove('open');
@@ -3226,17 +3313,6 @@ window.FlowBuilder = (function () {
       }
       applyTransform();
     });
-    document.getElementById('flowMinimap')?.addEventListener('click', (e) => {
-      const mm = e.currentTarget;
-      const canvasEl = document.getElementById('flowCanvas');
-      if (!mm || !canvasEl || !minimapBounds.scale) return;
-      const r = mm.getBoundingClientRect();
-      const stageX = minimapBounds.originX + (e.clientX - r.left - 8) / minimapBounds.scale;
-      const stageY = minimapBounds.originY + (e.clientY - r.top - 8) / minimapBounds.scale;
-      pan.x = canvasEl.clientWidth / 2 - stageX * zoom;
-      pan.y = canvasEl.clientHeight / 2 - stageY * zoom;
-      applyTransform();
-    });
     canvas.addEventListener('dblclick', (e) => {
       if (e.target.closest('.flow-node') || e.target.closest('.flow-zoom-controls') || e.target.closest('#canvasDropPicker') || e.target.closest('.flow-minimap')) return;
       const rect = canvas.getBoundingClientRect();
@@ -3248,9 +3324,10 @@ window.FlowBuilder = (function () {
     document.getElementById('zoomFitBtn')?.addEventListener('click', centerCanvas);
     document.getElementById('zoomResetBtn')?.addEventListener('click', centerCanvas);
 
-    // Keyboard shortcuts: Ctrl+S save, Ctrl+Z undo, Ctrl+Y redo, F fit, Z zen, ? help, Delete node
+    // Keyboard shortcuts (strictly scoped to builder-mode so other views are never hijacked!)
     window.addEventListener('keydown', (e) => {
       const tag = (document.activeElement?.tagName || '').toLowerCase();
+      const inEditable = ['input', 'textarea', 'select'].includes(tag) || document.activeElement?.isContentEditable;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         if (document.body.classList.contains('builder-mode')) {
           e.preventDefault();
@@ -3258,29 +3335,43 @@ window.FlowBuilder = (function () {
         }
         return;
       }
-      if (['input', 'textarea', 'select'].includes(tag)) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+      if (inEditable) return;
       if (e.key === '?' || (e.shiftKey && e.key === '/')) {
         document.getElementById('shortcutsModal')?.classList.toggle('open');
         return;
       }
-      if (document.body.classList.contains('builder-mode')) {
-        if (e.key.toLowerCase() === 'f') { centerCanvas(); return; }
-        if (e.key.toLowerCase() === 'z') { document.body.classList.toggle('zen-mode'); return; }
-        if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNodeId) {
-          deleteNode(selectedNodeId);
-        }
+      if (!document.body.classList.contains('builder-mode')) return;
+      if (document.querySelector('.modal-backdrop.open')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo(); else undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+      if (e.key.toLowerCase() === 'f') { centerCanvas(); return; }
+      if (e.key.toLowerCase() === 'z') { document.body.classList.toggle('zen-mode'); return; }
+      const inInspector = !!document.activeElement?.closest?.('#nodeInspector');
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNodeId && !inInspector && tag !== 'button') {
+        e.preventDefault();
+        deleteNode(selectedNodeId);
       }
     });
+    updateHistoryButtons();
   }
 
   return {
     initEvents,
     loadFlow,
     exportPayload,
+    validateFlow,
+    focusNode: (id) => {
+      if (!id) return;
+      const n = flow.nodes.find(x => x.id === id);
+      if (n) { selectNode(n.id); }
+    },
     centerCanvas,
     refresh: () => render(),
+    markDirty,
     markSaved,
     hasUnsaved: () => isDirty
   };

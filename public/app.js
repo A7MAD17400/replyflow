@@ -42,8 +42,21 @@ function esc(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
+
+function safeHttpUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if ((s.startsWith('/') && !s.startsWith('//')) || s.startsWith('data:image/svg+xml;')) return s;
+  try {
+    const u = new URL(s);
+    if (u.protocol === 'https:' || u.protocol === 'http:') return u.toString();
+  } catch {}
+  return '';
+}
+window.safeHttpUrl = safeHttpUrl;
 
 window.platformLogoSvg = function (platform, size = 16) {
   const isFb = platform === 'facebook';
@@ -55,10 +68,25 @@ window.platformLogoSvg = function (platform, size = 16) {
 
 const PIN_MINI_SVG = `<svg class="inbox-pin-svg" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3H8v2l2 2v4l-3 3v2h4v5l1 1 1-1v-5h4v-2l-3-3V7l2-2V3z"/></svg>`;
 
-function showToast(msg, undoCallback = null) {
+function showToast(msg, opts = null) {
   const el = document.getElementById('toast');
+  if (!el) return;
   const msgEl = document.getElementById('toastMsg');
   const undoBtn = document.getElementById('toastUndoBtn');
+  let type = 'info';
+  let undoCallback = null;
+  if (typeof opts === 'function') {
+    undoCallback = opts;
+  } else if (typeof opts === 'string') {
+    type = opts;
+  } else if (opts && typeof opts === 'object') {
+    type = opts.type || 'info';
+    if (typeof opts.onUndo === 'function') undoCallback = opts.onUndo;
+  }
+  el.classList.remove('toast-error', 'toast-warn', 'toast-success');
+  if (type === 'error') el.classList.add('toast-error');
+  else if (type === 'warn') el.classList.add('toast-warn');
+  else if (type === 'success') el.classList.add('toast-success');
   if (msgEl) msgEl.textContent = msg; else el.textContent = msg;
   if (undoBtn) {
     if (undoCallback) {
@@ -74,7 +102,8 @@ function showToast(msg, undoCallback = null) {
   }
   el.classList.add('show');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.remove('show'), undoCallback ? 5000 : 3000);
+  const dur = undoCallback ? 5000 : (type === 'error' ? 4500 : 3000);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), dur);
 }
 
 function confirmDialog(message, title = 'تأكيد الإجراء') {
@@ -104,7 +133,8 @@ function formatTime(iso) {
   if (!iso) return '-';
   try {
     const d = new Date(iso);
-    return d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
+    const loc = window.RF_I18N?.isEn?.() ? 'en-US' : 'ar-EG-u-nu-latn';
+    return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
   } catch {
     return iso;
   }
@@ -115,10 +145,22 @@ async function api(url, options = {}) {
     headers: { 'Content-Type': 'application/json' },
     ...options
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'حصل خطأ غير متوقع');
+  const text = await res.text();
+  let data = {};
+  if (text) {
+    try { data = JSON.parse(text); }
+    catch { data = { error: res.ok ? '' : `HTTP ${res.status}` }; }
+  }
+  if (!res.ok) throw new Error(data.error || `حصل خطأ غير متوقع (HTTP ${res.status})`);
   return data;
 }
+
+window.addEventListener('unhandledrejection', (ev) => {
+  const msg = ev?.reason?.message;
+  if (msg && typeof showToast === 'function') {
+    showToast(msg, 'error');
+  }
+});
 
 function getAccountById(id) {
   return (window.state.accounts || []).find(a => a.id === id);
@@ -154,7 +196,12 @@ async function loadState() {
   }
 }
 
-function switchView(viewName) {
+async function switchView(viewName, opts = {}) {
+  if (!opts.force && viewName !== 'builder' && document.body.classList.contains('builder-mode') && window.FlowBuilder?.hasUnsaved?.()) {
+    const ok = await confirmDialog('عندك تعديلات لسه ما اتحفظتش — متأكد إنك عايز تسيب الصفحة من غير حفظ؟', 'تعديلات غير محفوظة');
+    if (!ok) return false;
+    window.FlowBuilder.markSaved?.();
+  }
   document.body.classList.toggle('builder-mode', viewName === 'builder');
   if (viewName !== 'builder') document.body.classList.remove('zen-mode');
   if (viewName !== 'builder') localStorage.setItem('replyflow_view', viewName);
@@ -183,6 +230,7 @@ function switchView(viewName) {
   if (viewName === 'builder' && window.FlowBuilder) {
     setTimeout(() => window.FlowBuilder.centerCanvas(), 50);
   }
+  return true;
 }
 
 function applyOptionalFeaturesVisibility() {
@@ -228,9 +276,9 @@ function renderTokenAlertBanner() {
   `;
   const btn = document.getElementById('tokenAlertFixBtn');
   if (btn) {
-    btn.onclick = () => {
-      switchView('settings');
-      document.querySelector('.stab-btn[data-stab="accounts"]')?.click();
+    btn.onclick = async () => {
+      if (!(await switchView('settings'))) return;
+      document.querySelector('.stab[data-stab="accounts"]')?.click();
     };
   }
 }
@@ -615,11 +663,13 @@ function renderAutomations() {
       `<span class="fb-step">${s}</span>${idx < flowSteps.length - 1 ? '<span class="fb-arrow">←</span>' : ''}`
     ).join('');
 
+    const safeCover = safeHttpUrl(post?.coverUrl);
+    const safeStoryThumb = safeHttpUrl(storyThumb);
     const thumbHtml = isStory
-      ? (storyThumb
-        ? `<img src="${esc(storyThumb)}" alt="" class="auto-card-thumb" />`
+      ? (safeStoryThumb
+        ? `<img src="${esc(safeStoryThumb)}" alt="" class="auto-card-thumb" />`
         : `<div class="auto-card-thumb auto-card-story-tile" title="ستوري إنستجرام"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="3" width="12" height="18" rx="3"/><line x1="9" y1="6.5" x2="15" y2="6.5"/><circle cx="12" cy="13" r="2.2"/></svg></div>`)
-      : (post?.coverUrl ? `<img src="${post.coverUrl}" alt="" class="auto-card-thumb" />` : '');
+      : (safeCover ? `<img src="${esc(safeCover)}" alt="" class="auto-card-thumb" />` : '');
 
     return `
       <div class="auto-card ${a.active ? 'is-active' : 'is-paused'}" data-autoid="${a.id}">
@@ -659,16 +709,16 @@ function renderAutomations() {
         <div class="flow-breadcrumb">${flowCrumbHtml}</div>
 
         <div class="auto-stats-bar">
-          <div><strong>${a.stats?.triggered || 0}</strong>تفعيل</div>
+          <div><strong>${a.stats?.triggered || 0}</strong>مرات التفعيل</div>
           ${isStory ? '' : `<div><strong>${a.stats?.publicReplies || 0}</strong>رد كومنت</div>`}
           <div><strong>${a.stats?.dmsSent || 0}</strong>رسائل خاص</div>
         </div>
 
         <div class="auto-card-actions">
-          <button class="btn btn-sm btn-primary" onclick="openBuilder('${a.id}')">تعديل النودز (${nodeCount})</button>
-          <button class="btn btn-sm btn-ghost" onclick="openLogsForAuto('${esc(a.name).replace(/'/g, '&#39;')}')">السجل</button>
-          <button class="btn btn-sm btn-ghost" onclick="openDuplicateModal('${a.id}')">نسخ</button>
-          <button class="btn btn-sm btn-danger-ghost" onclick="deleteAutomation('${a.id}')">حذف</button>
+          <button type="button" class="btn btn-sm btn-primary" data-rf-action="openBuilder" data-rf-val="${esc(a.id)}">تعديل النودز (${nodeCount})</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-rf-action="openLogsForAuto" data-rf-val="${esc(a.name)}">السجل</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-rf-action="openDuplicateModal" data-rf-val="${esc(a.id)}">نسخ</button>
+          <button type="button" class="btn btn-sm btn-danger-ghost" data-rf-action="deleteAutomation" data-rf-val="${esc(a.id)}">حذف</button>
         </div>
       </div>
     `;
@@ -835,7 +885,7 @@ function renderMediaGalleryGrid() {
     return `
       <button type="button" class="gal-card ${active ? 'selected' : ''}" data-galpost="${p.id}">
         <div class="gal-poster">
-          ${p.coverUrl ? `<img src="${p.coverUrl}" alt="" />` : ''}
+          ${safeHttpUrl(p.coverUrl) ? `<img src="${esc(safeHttpUrl(p.coverUrl))}" alt="" />` : ''}
           <div class="gal-poster-overlay">
             <div class="gal-poster-top">
               <span class="gal-type-pill">${getMediaTypeSvg(p.type)}</span>
@@ -906,7 +956,7 @@ function populateDuplicatePosts(accountId) {
     return `
       <button type="button" class="media-pick-card ${active ? 'selected' : ''}" data-duppost="${p.id}">
         <div class="media-pick-img-wrap">
-          ${p.coverUrl ? `<img src="${p.coverUrl}" alt="" />` : `<div class="media-pick-fallback"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></div>`}
+          ${safeHttpUrl(p.coverUrl) ? `<img src="${esc(safeHttpUrl(p.coverUrl))}" alt="" />` : `<div class="media-pick-fallback"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></div>`}
           <span class="media-pick-badge">${tLabel}</span>
           ${active ? '<span class="media-pick-check">✓</span>' : ''}
         </div>
@@ -942,7 +992,12 @@ window.openDuplicateModal = function (id) {
 };
 
 /* --- VISUAL NODE BUILDER --- */
-window.openBuilder = function (id = null, presetChannel = 'comment') {
+window.openBuilder = async function (id = null, presetChannel = 'comment') {
+  if (document.body.classList.contains('builder-mode') && window.FlowBuilder?.hasUnsaved?.()) {
+    const ok = await confirmDialog('عندك تعديلات لسه ما اتحفظتش — متأكد إنك عايز تفتح أوتوميشن تاني من غير حفظ؟', 'تعديلات غير محفوظة');
+    if (!ok) return;
+    window.FlowBuilder.markSaved?.();
+  }
   editingAutoId = id;
   const auto = id ? window.state.automations.find(a => a.id === id) : null;
   const dft = window.RF_I18N?.defaults ? window.RF_I18N.defaults() : null;
@@ -972,25 +1027,46 @@ window.openBuilder = function (id = null, presetChannel = 'comment') {
   window.FlowBuilder.loadFlow(auto, presetChannel);
 };
 
+let _isSavingBuilder = false;
 async function saveBuilder() {
+  if (_isSavingBuilder) return;
   const name = document.getElementById('bName').value.trim();
-  if (!name) return showToast('اكتب اسم للأوتوميشن الأول');
+  if (!name) return showToast('اكتب اسم للأوتوميشن الأول', 'warn');
+
+  const check = window.FlowBuilder?.validateFlow?.();
+  if (check?.errors?.length) {
+    const firstErr = check.errors[0];
+    showToast(`في أخطاء لازم تتصلح قبل الحفظ: ${firstErr.msg}`, 'error');
+    if (firstErr.nodeId) window.FlowBuilder?.focusNode?.(firstErr.nodeId);
+    return;
+  }
+
   const active = document.getElementById('bActive').checked;
   const folder = document.getElementById('bFolder')?.value || 'عام';
   const payload = window.FlowBuilder.exportPayload(name, active);
   payload.folder = folder;
 
-  if (editingAutoId) {
-    await api(`/api/automations/${editingAutoId}`, { method: 'PUT', body: JSON.stringify(payload) });
-    window.FlowBuilder.markSaved?.();
-    showToast('تم حفظ الأوتوميشن بنجاح');
-  } else {
-    const created = await api('/api/automations', { method: 'POST', body: JSON.stringify(payload) });
-    editingAutoId = created.id;
-    window.FlowBuilder.markSaved?.();
-    showToast('تم إنشاء الأوتوميشن الجديد');
+  const saveBtn = document.getElementById('saveAutoBtn');
+  _isSavingBuilder = true;
+  if (saveBtn) saveBtn.disabled = true;
+  try {
+    if (editingAutoId) {
+      await api(`/api/automations/${editingAutoId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      window.FlowBuilder.markSaved?.();
+      showToast('تم حفظ الأوتوميشن بنجاح', 'success');
+    } else {
+      const created = await api('/api/automations', { method: 'POST', body: JSON.stringify(payload) });
+      editingAutoId = created.id;
+      window.FlowBuilder.markSaved?.();
+      showToast('تم إنشاء الأوتوميشن الجديد', 'success');
+    }
+    await loadState();
+  } catch (err) {
+    showToast(err?.message || 'تعذر حفظ الأوتوميشن', 'error');
+  } finally {
+    _isSavingBuilder = false;
+    if (saveBtn) saveBtn.disabled = false;
   }
-  await loadState();
 }
 
 /* --- LIVE SIMULATOR WITH SEGMENTED FOLLOWER SWITCH & TRACE --- */
@@ -1023,7 +1099,7 @@ function renderSimulatorPosts() {
       return `
       <button type="button" class="sim-media-pill ${selectedSimPostId === p.id ? 'selected' : ''}" data-simpost="${p.id}">
         <div class="sim-media-thumb-box">
-          ${p.coverUrl ? `<img src="${p.coverUrl}" alt="" />` : ''}
+          ${safeHttpUrl(p.coverUrl) ? `<img src="${esc(safeHttpUrl(p.coverUrl))}" alt="" />` : ''}
           <span class="sim-media-type-chip">${tLabel}</span>
         </div>
         <span>${esc(p.title)}</span>
@@ -1064,7 +1140,7 @@ function updateSimPostPreview() {
         <span class="media-type-tag">${typeLabel}</span>
       </div>
       <div class="ig-post-media">
-        ${post.coverUrl ? `<img src="${post.coverUrl}" alt="" />` : ''}
+        ${safeHttpUrl(post.coverUrl) ? `<img src="${esc(safeHttpUrl(post.coverUrl))}" alt="" />` : ''}
         <div class="ig-post-media-ov">
           <strong>${esc(post.title)}</strong>
         </div>
@@ -1651,9 +1727,7 @@ function renderInbox() {
       sameNext ? 'grouped-bot' : ''
     ].filter(Boolean).join(' ');
 
-    const safeCopyPayload = esc(displayBody).replace(/'/g, '&#39;').replace(/\n/g, ' ');
-
-    return `${dayDivider}<div class="${rowClass}">${isUser ? (sameNext ? '<span class="inbox-msg-av-spacer"></span>' : `<span class="inbox-msg-av" style="background:${colorForUser(active.username)}">${esc((active.username || 'U')[0].toUpperCase())}</span>`) : ''}<div class="inbox-msg-col"><div class="inbox-bubble-wrap"><div class="${bubbleClass}" dir="${bodyDir}">${badgeHtml}<div class="inbox-bubble-text" dir="${bodyDir}">${formatInboxRichText(displayBody, chatQ)}</div></div><button type="button" class="inbox-copy-mini" title="نسخ الرسالة" onclick="copyRawText('${safeCopyPayload}')">نسخ</button></div>${!sameNext ? `<div class="inbox-msg-meta" dir="rtl"><span>${senderHtml}</span>${tStr ? `<span>· ${esc(tStr)}</span>` : ''}</div>` : ''}</div></div>`;
+    return `${dayDivider}<div class="${rowClass}">${isUser ? (sameNext ? '<span class="inbox-msg-av-spacer"></span>' : `<span class="inbox-msg-av" style="background:${colorForUser(active.username)}">${esc((active.username || 'U')[0].toUpperCase())}</span>`) : ''}<div class="inbox-msg-col"><div class="inbox-bubble-wrap"><div class="${bubbleClass}" dir="${bodyDir}">${badgeHtml}<div class="inbox-bubble-text" dir="${bodyDir}">${formatInboxRichText(displayBody, chatQ)}</div></div><button type="button" class="inbox-copy-mini" title="نسخ الرسالة" data-rf-action="copyRawText" data-rf-val="${esc(displayBody)}">نسخ</button></div>${!sameNext ? `<div class="inbox-msg-meta" dir="rtl"><span>${senderHtml}</span>${tStr ? `<span>· ${esc(tStr)}</span>` : ''}</div>` : ''}</div></div>`;
   }).join('');
 
   const scCount = document.getElementById('inboxChatSearchCount');
@@ -1944,15 +2018,15 @@ function renderContacts() {
       const waClean = c.whatsapp ? c.whatsapp.replace(/[^\d]/g, '') : '';
       const waHref = waClean ? `https://wa.me/${waClean.startsWith('0') ? '2' + waClean : waClean}` : '';
       const waHtml = c.whatsapp
-        ? `<div class="crm-contact-line"><a href="${waHref}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${esc(c.whatsapp)}</a><button type="button" class="crm-copy-btn" onclick="event.stopPropagation(); copyRawText('${esc(c.whatsapp)}')">نسخ</button></div>`
+        ? `<div class="crm-contact-line"><a href="${waHref}" target="_blank" rel="noopener noreferrer" data-rf-stop="1">${esc(c.whatsapp)}</a><button type="button" class="crm-copy-btn" data-rf-stop="1" data-rf-action="copyRawText" data-rf-val="${esc(c.whatsapp)}">نسخ</button></div>`
         : '';
       const emHtml = c.email
-        ? `<div class="crm-contact-line"><span class="handle-ltr">${esc(c.email)}</span><button type="button" class="crm-copy-btn" onclick="event.stopPropagation(); copyRawText('${esc(c.email)}')">نسخ</button></div>`
+        ? `<div class="crm-contact-line"><span class="handle-ltr">${esc(c.email)}</span><button type="button" class="crm-copy-btn" data-rf-stop="1" data-rf-action="copyRawText" data-rf-val="${esc(c.email)}">نسخ</button></div>`
         : '';
       const contactInfo = [waHtml, emHtml].filter(Boolean).join('') || '<span class="crm-muted">—</span>';
       const uniqTags = [...new Set((c.tags || []).filter(Boolean))];
       const tagsHtml = uniqTags.length
-        ? uniqTags.map(t => `<button type="button" class="crm-row-tag ${getTagColorClass(t)}" onclick="event.stopPropagation(); filterByCrmTag('${esc(t)}')" title="عرض كل اللي عندهم التصنيف ده">${esc(t)}</button>`).join('')
+        ? uniqTags.map(t => `<button type="button" class="crm-row-tag ${getTagColorClass(t)}" data-rf-stop="1" data-rf-action="filterByCrmTag" data-rf-val="${esc(t)}" title="عرض كل اللي عندهم التصنيف ده">${esc(t)}</button>`).join('')
         : '<span class="crm-muted">بدون تصنيف</span>';
       const score = c.interactions || 1;
       const pct = Math.min(100, Math.round((score / 10) * 100));
@@ -1961,8 +2035,8 @@ function renderContacts() {
       const profileHref = isFb ? 'https://www.facebook.com/' : `https://www.instagram.com/${encodeURIComponent(c.username)}/`;
 
       return `
-        <tr class="${checked ? 'is-selected' : ''}" style="cursor:pointer;" onclick="openContactModal('${c.id}')">
-          <td onclick="event.stopPropagation()"><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCrmSelect('${c.id}', this.checked)" /></td>
+        <tr class="${checked ? 'is-selected' : ''}" style="cursor:pointer;" data-rf-contact="${esc(c.id)}">
+          <td data-rf-stop="1"><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCrmSelect('${esc(c.id)}', this.checked)" /></td>
           <td>
             <div class="crm-user-cell">
               <button type="button" class="crm-star-btn ${c.starred ? 'is-starred' : ''}" onclick="event.stopPropagation(); toggleCrmStar('${c.id}', ${!c.starred})" title="${c.starred ? 'إلغاء النجمة' : 'تمييز كعميل مهم'}">★</button>
@@ -1991,9 +2065,9 @@ function renderContacts() {
           </td>
           <td onclick="event.stopPropagation()">
             <div class="crm-row-actions">
-              <button type="button" class="crm-chat-btn" onclick="openChatByUsername('${esc(c.username)}')" title="فتح المحادثة">الشات</button>
+              <button type="button" class="crm-chat-btn" data-rf-action="openChatByUsername" data-rf-val="${esc(c.username)}" title="فتح المحادثة">الشات</button>
               <a href="${profileHref}" target="_blank" rel="noopener noreferrer" class="crm-mini-ico" title="فتح الحساب">↗</a>
-              <button type="button" class="crm-mini-ico" onclick="copyRawText('@${esc(c.username)}')" title="نسخ اسم الحساب">نسخ</button>
+              <button type="button" class="crm-mini-ico" data-rf-action="copyRawText" data-rf-val="@${esc(c.username)}" title="نسخ اسم الحساب">نسخ</button>
             </div>
           </td>
         </tr>
@@ -2007,7 +2081,7 @@ function renderContacts() {
       const relTime = fmtInboxRelTime(c.lastSeen);
       const profileHref = isFb ? 'https://www.facebook.com/' : `https://www.instagram.com/${encodeURIComponent(c.username)}/`;
       return `
-        <div class="crm-person-card ${checked ? 'is-selected' : ''}" onclick="openContactModal('${c.id}')">
+        <div class="crm-person-card ${checked ? 'is-selected' : ''}" data-rf-contact="${esc(c.id)}">
           <div class="crm-pc-top">
             <div class="crm-user-cell">
               <input type="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleCrmSelect('${c.id}', this.checked)" />
@@ -2031,7 +2105,7 @@ function renderContacts() {
           <div class="crm-pc-foot" onclick="event.stopPropagation()">
             <span class="crm-muted" style="font-size:11px;">${esc(c.whatsapp || c.email || 'بدون رقم/إيميل')}</span>
             <div class="crm-row-actions">
-              <button type="button" class="crm-chat-btn" onclick="openChatByUsername('${esc(c.username)}')">الشات</button>
+              <button type="button" class="crm-chat-btn" data-rf-action="openChatByUsername" data-rf-val="${esc(c.username)}">الشات</button>
               <a href="${profileHref}" target="_blank" rel="noopener noreferrer" class="crm-mini-ico" title="فتح الحساب">↗</a>
             </div>
           </div>
@@ -2445,7 +2519,7 @@ function renderLogs() {
           </td>
           <td onclick="event.stopPropagation()">
             <div class="log-user-stack">
-              <button type="button" class="log-user-link handle-ltr" onclick="filterLogsByUser('${esc(l.username)}')" title="عرض كل عمليات الشخص ده">@${esc(l.username)}</button>
+              <button type="button" class="log-user-link handle-ltr" data-rf-action="filterLogsByUser" data-rf-val="${esc(l.username)}" title="عرض كل عمليات الشخص ده">@${esc(l.username)}</button>
               ${acc ? `<small class="log-acc-sub handle-ltr">${window.platformLogoSvg(acc.platform || 'instagram', 11)}<span>${esc(acc.handle)}</span></small>` : ''}
             </div>
           </td>
@@ -2456,7 +2530,7 @@ function renderLogs() {
             </div>
           </td>
           <td onclick="event.stopPropagation()">
-            <button type="button" class="log-auto-link ${l.status === 'ignored' ? 'is-muted' : ''}" onclick="filterLogsByAuto('${esc(l.automationName)}')" title="${esc(autoClean)}">${esc(autoClean)}</button>
+            <button type="button" class="log-auto-link ${l.status === 'ignored' ? 'is-muted' : ''}" data-rf-action="filterLogsByAuto" data-rf-val="${esc(l.automationName)}" title="${esc(autoClean)}">${esc(autoClean)}</button>
           </td>
           <td>
             <div class="log-status-result">
@@ -2469,8 +2543,8 @@ function renderLogs() {
           </td>
           <td onclick="event.stopPropagation()">
             <div class="crm-row-actions">
-              ${window.state?.settings?.enableInbox === true ? `<button type="button" class="crm-mini-ico" onclick="openChatByUsername('${esc(l.username)}')" title="فتح الشات">شات</button>` : ''}
-              ${l.isLiveQueue ? `<button type="button" class="crm-mini-ico" onclick="switchView('usage')" title="متابعة في الاستهلاك">الطابور</button>` : `<button type="button" class="crm-mini-ico danger" onclick="deleteSingleLog('${l.id}')" title="حذف العملية">×</button>`}
+              ${window.state?.settings?.enableInbox === true ? `<button type="button" class="crm-mini-ico" data-rf-action="openChatByUsername" data-rf-val="${esc(l.username)}" title="فتح الشات">شات</button>` : ''}
+              ${l.isLiveQueue ? `<button type="button" class="crm-mini-ico" data-rf-action="switchView" data-rf-val="usage" title="متابعة في الاستهلاك">الطابور</button>` : `<button type="button" class="crm-mini-ico danger" data-rf-action="deleteSingleLog" data-rf-val="${esc(l.id)}" title="حذف العملية">×</button>`}
             </div>
           </td>
         </tr>
@@ -2573,11 +2647,11 @@ window.openLogDetailModal = function (id) {
       </div>
       ${errExplain ? `<div class="log-detail-explain"><strong>تفسير السبب:</strong> ${esc(errExplain)}</div>` : ''}
       <div class="modal-actions" style="justify-content:space-between; margin-top:14px;">
-        <button type="button" class="btn btn-sm btn-danger-ghost" onclick="document.getElementById('logDetailModal').classList.remove('open'); deleteSingleLog('${l.id}')">حذف العملية</button>
+        <button type="button" class="btn btn-sm btn-danger-ghost" data-rf-close="logDetailModal" data-rf-action="deleteSingleLog" data-rf-val="${esc(l.id)}">حذف العملية</button>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm btn-ghost" onclick="copyRawText('${esc(summaryCopy).replace(/'/g, '&#39;')}')">نسخ التفاصيل</button>
-          ${matchedAuto ? `<button type="button" class="btn btn-sm btn-ghost" onclick="document.getElementById('logDetailModal').classList.remove('open'); openBuilder('${matchedAuto.id}')">فتح الأوتوميشن</button>` : ''}
-          <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('logDetailModal').classList.remove('open'); openChatByUsername('${esc(l.username)}')">فتح الشات</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-rf-action="copyRawText" data-rf-val="${esc(summaryCopy)}">نسخ التفاصيل</button>
+          ${matchedAuto ? `<button type="button" class="btn btn-sm btn-ghost" data-rf-close="logDetailModal" data-rf-action="openBuilder" data-rf-val="${esc(matchedAuto.id)}">فتح الأوتوميشن</button>` : ''}
+          <button type="button" class="btn btn-sm btn-primary" data-rf-close="logDetailModal" data-rf-action="openChatByUsername" data-rf-val="${esc(l.username)}">فتح الشات</button>
         </div>
       </div>
     `;
@@ -3116,7 +3190,58 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Command Palette (Ctrl+K)
+  // Safe Global Delegated Action Dispatcher (Eliminates inline onclick XSS & fixes Contacts row bubbling!)
+  document.addEventListener('click', (e) => {
+    const actEl = e.target.closest('[data-rf-action]');
+    if (actEl) {
+      e.stopPropagation();
+      const closeId = actEl.dataset.rfClose;
+      if (closeId) document.getElementById(closeId)?.classList.remove('open');
+      const act = actEl.dataset.rfAction;
+      const val = actEl.dataset.rfVal || '';
+      if (act === 'copyRawText') window.copyRawText?.(val);
+      else if (act === 'filterLogsByUser') window.filterLogsByUser?.(val);
+      else if (act === 'filterLogsByAuto') window.filterLogsByAuto?.(val);
+      else if (act === 'openChatByUsername') window.openChatByUsername?.(val);
+      else if (act === 'filterByCrmTag') window.filterByCrmTag?.(val);
+      else if (act === 'openLogsForAuto') window.openLogsForAuto?.(val);
+      else if (act === 'openBuilder') window.openBuilder?.(val);
+      else if (act === 'openDuplicateModal') window.openDuplicateModal?.(val);
+      else if (act === 'deleteAutomation') window.deleteAutomation?.(val);
+      else if (act === 'deleteSingleLog') window.deleteSingleLog?.(val);
+      else if (act === 'switchView') switchView(val);
+      return;
+    }
+    if (e.target.closest('[data-rf-stop="1"], a, button, input, label')) return;
+    const contactRow = e.target.closest('[data-rf-contact]');
+    if (contactRow && contactRow.dataset.rfContact) {
+      window.openContactModal?.(contactRow.dataset.rfContact);
+    }
+  });
+
+  // Unsaved-Changes Guard on Page Reload & Topbar Metadata Edits
+  window.addEventListener('beforeunload', (e) => {
+    if (document.body.classList.contains('builder-mode') && window.FlowBuilder?.hasUnsaved?.()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  ['bName', 'bFolder', 'bActive'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener(id === 'bName' ? 'input' : 'change', () => window.FlowBuilder?.markDirty?.());
+  });
+
+  // Command Palette (Ctrl+K) with Keyboard Arrow/Enter Navigation
+  let cmdItemsCache = [];
+  let cmdActiveIdx = 0;
+  function updateCmdHighlight() {
+    const wrap = document.getElementById('cmdResults');
+    if (!wrap) return;
+    wrap.querySelectorAll('[data-cmdi]').forEach((btn, i) => {
+      btn.classList.toggle('is-active', i === cmdActiveIdx);
+      if (i === cmdActiveIdx) btn.scrollIntoView({ block: 'nearest' });
+    });
+  }
   function renderCmdResults(query = '') {
     const q = query.trim().toLowerCase();
     const s = window.state?.settings || {};
@@ -3129,12 +3254,12 @@ document.addEventListener('DOMContentLoaded', () => {
       { label: 'سجل العمليات', sub: 'صفحة', action: () => switchView('logs') },
       { label: 'إنشاء أوتوميشن جديد', sub: 'إجراء سريع', action: () => openBuilder(null) },
       { label: 'أوتوميشن رد على الستوري', sub: 'إجراء سريع', action: () => openBuilder(null, 'story_reply') },
-      { label: 'قوالب جاهزة بضغطة واحدة', sub: 'قوالب', action: () => { switchView('automations'); document.getElementById('templatesModal')?.classList.add('open'); } },
+      { label: 'قوالب جاهزة بضغطة واحدة', sub: 'قوالب', action: async () => { if (await switchView('automations')) document.getElementById('templatesModal')?.classList.add('open'); } },
       { label: 'مراقبة الاستهلاك والحدود', sub: 'صفحة', action: () => switchView('usage') },
-      { label: 'الميزات الاختيارية وتوفير الاستهلاك', sub: 'إعدادات', action: () => { switchView('settings'); document.querySelector('.stab[data-stab="features"]')?.click(); } },
-      { label: 'إعدادات الأمان والسرعة', sub: 'إعدادات', action: () => { switchView('settings'); document.querySelector('.stab[data-stab="safety"]')?.click(); } },
-      { label: 'ربط حساب إنستجرام / فيسبوك', sub: 'إعدادات', action: () => { switchView('settings'); document.querySelector('.stab[data-stab="accounts"]')?.click(); } },
-      { label: 'السيرفر والنسخ الاحتياطي', sub: 'إعدادات', action: () => { switchView('settings'); document.querySelector('.stab[data-stab="cloud"]')?.click(); } },
+      { label: 'الميزات الاختيارية وتوفير الاستهلاك', sub: 'إعدادات', action: async () => { if (await switchView('settings')) document.querySelector('.stab[data-stab="features"]')?.click(); } },
+      { label: 'إعدادات الأمان والسرعة', sub: 'إعدادات', action: async () => { if (await switchView('settings')) document.querySelector('.stab[data-stab="safety"]')?.click(); } },
+      { label: 'ربط حساب إنستجرام / فيسبوك', sub: 'إعدادات', action: async () => { if (await switchView('settings')) document.querySelector('.stab[data-stab="accounts"]')?.click(); } },
+      { label: 'السيرفر والنسخ الاحتياطي', sub: 'إعدادات', action: async () => { if (await switchView('settings')) document.querySelector('.stab[data-stab="cloud"]')?.click(); } },
       { label: 'تبديل الوضع الليلي / النهاري', sub: 'مظهر', action: () => document.getElementById('themeToggleBtn')?.click() },
       ...(window.state.automations || []).map(a => ({
         label: `فتح النودز: ${a.name}`,
@@ -3143,10 +3268,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }))
     ].filter(it => !q || it.label.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q));
 
+    cmdItemsCache = items;
+    cmdActiveIdx = 0;
     const wrap = document.getElementById('cmdResults');
     if (!wrap) return;
     wrap.innerHTML = items.map((it, idx) => `
-      <button type="button" class="cmd-item" data-cmdi="${idx}">
+      <button type="button" class="cmd-item ${idx === 0 ? 'is-active' : ''}" data-cmdi="${idx}">
         <span>${esc(it.label)}</span>
         <small>${esc(it.sub)}</small>
       </button>
@@ -3158,6 +3285,25 @@ document.addEventListener('DOMContentLoaded', () => {
       };
     });
   }
+  document.getElementById('cmdSearchInput')?.addEventListener('keydown', (e) => {
+    if (!cmdItemsCache.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      cmdActiveIdx = (cmdActiveIdx + 1) % cmdItemsCache.length;
+      updateCmdHighlight();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      cmdActiveIdx = (cmdActiveIdx - 1 + cmdItemsCache.length) % cmdItemsCache.length;
+      updateCmdHighlight();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const chosen = cmdItemsCache[cmdActiveIdx];
+      if (chosen) {
+        document.getElementById('cmdPaletteModal')?.classList.remove('open');
+        chosen.action();
+      }
+    }
+  });
 
   function openCmdPalette() {
     const modal = document.getElementById('cmdPaletteModal');
@@ -3382,11 +3528,16 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('logsExportCsvBtn')?.addEventListener('click', () => {
     const list = getFilteredLogs();
     if (!list.length) return showToast('مفيش عمليات للتصدير');
+    const csvCell = (val) => {
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
     const header = ['Time', 'Username', 'Comment', 'Automation', 'Reply', 'Status', 'Source'];
     const rows = list.map(l => [
-      l.timestamp || '', `@${l.username || ''}`, String(l.commentText || '').replace(/"/g, '""'),
-      l.automationName || '', String(l.publicReplySent || '').replace(/"/g, '""'), l.status || '', l.source || ''
-    ].map(v => `"${v}"`).join(','));
+      l.timestamp || '', `@${l.username || ''}`, l.commentText || '',
+      l.automationName || '', l.publicReplySent || '', l.status || '', l.source || ''
+    ].map(csvCell).join(','));
     const blob = new Blob(['\uFEFF' + [header.join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

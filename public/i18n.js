@@ -350,7 +350,13 @@
     'كومنت': 'Comment',
     'فحص فولو': 'Follow Check',
     'اللينك': 'Link',
+    'مرات التفعيل': 'Triggers',
     'تفعيل': 'Enable',
+    'تعديلات غير محفوظة': 'Unsaved Changes',
+    'عندك تعديلات لسه ما اتحفظتش — متأكد إنك عايز تسيب الصفحة من غير حفظ؟': 'You have unsaved changes — leave without saving?',
+    'في أخطاء لازم تتصلح قبل الحفظ': 'Fix flow errors before saving',
+    'تم الحفظ ✓': 'Saved ✓',
+    'غير محفوظ': 'Unsaved',
     'إيقاف': 'Pause',
     'رد كومنت': 'Replies',
     'رسائل خاص': 'DMs',
@@ -1600,7 +1606,6 @@
           const origKey = `data-i18n-orig-${attr}`;
           if (!root.hasAttribute(origKey)) root.setAttribute(origKey, val);
           root.setAttribute(attr, tr);
-          translatedEls.add(root);
         }
       }
     }
@@ -1629,7 +1634,6 @@
               const origKey = `data-i18n-orig-${attr}`;
               if (!node.hasAttribute(origKey)) node.setAttribute(origKey, val);
               node.setAttribute(attr, tr);
-              translatedEls.add(node);
             }
           }
         }
@@ -1649,17 +1653,17 @@
       }
       node = walker.nextNode();
     }
-    for (const el of translatedEls) {
-      if (!el?.isConnected) continue;
-      for (const attr of ['placeholder', 'title', 'aria-label']) {
+    const attrs = ['placeholder', 'title', 'aria-label'];
+    document.querySelectorAll('[data-i18n-orig-placeholder],[data-i18n-orig-title],[data-i18n-orig-aria-label]').forEach(el => {
+      for (const attr of attrs) {
         const origKey = `data-i18n-orig-${attr}`;
         if (el.hasAttribute(origKey)) {
           el.setAttribute(attr, el.getAttribute(origKey));
           el.removeAttribute(origKey);
         }
       }
-    }
-    translatedEls.clear();
+    });
+    if (typeof translatedEls !== 'undefined' && translatedEls?.clear) translatedEls.clear();
   }
 
   function scheduleTranslate(target) {

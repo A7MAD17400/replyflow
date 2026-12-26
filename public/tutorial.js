@@ -42,6 +42,15 @@
     return window.state?.settings?.verifyToken || 'replyflow_verify_2026';
   }
 
+  function escTut(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function getSlides() {
     const ar = isAr();
     const origin = getOrigin();
@@ -110,23 +119,23 @@
             <div class="tut-copy-row">
               <div class="tut-copy-meta">
                 <span class="tut-copy-lbl">1. OAuth Redirect URI</span>
-                <code class="tut-copy-val handle-ltr">${origin}/auth/meta/callback</code>
+                <code class="tut-copy-val handle-ltr">${escTut(origin)}/auth/meta/callback</code>
               </div>
-              <button type="button" class="btn btn-sm btn-ghost tut-copy-btn" data-copy="${origin}/auth/meta/callback">${ar ? 'نسخ' : 'Copy'}</button>
+              <button type="button" class="btn btn-sm btn-ghost tut-copy-btn" data-copy="${escTut(origin)}/auth/meta/callback">${ar ? 'نسخ' : 'Copy'}</button>
             </div>
             <div class="tut-copy-row">
               <div class="tut-copy-meta">
                 <span class="tut-copy-lbl">2. Webhook Callback URL</span>
-                <code class="tut-copy-val handle-ltr">${origin}/webhook</code>
+                <code class="tut-copy-val handle-ltr">${escTut(origin)}/webhook</code>
               </div>
-              <button type="button" class="btn btn-sm btn-ghost tut-copy-btn" data-copy="${origin}/webhook">${ar ? 'نسخ' : 'Copy'}</button>
+              <button type="button" class="btn btn-sm btn-ghost tut-copy-btn" data-copy="${escTut(origin)}/webhook">${ar ? 'نسخ' : 'Copy'}</button>
             </div>
             <div class="tut-copy-row">
               <div class="tut-copy-meta">
                 <span class="tut-copy-lbl">3. Webhook Verify Token</span>
-                <code class="tut-copy-val handle-ltr">${verifyTok}</code>
+                <code class="tut-copy-val handle-ltr">${escTut(verifyTok)}</code>
               </div>
-              <button type="button" class="btn btn-sm btn-ghost tut-copy-btn" data-copy="${verifyTok}">${ar ? 'نسخ' : 'Copy'}</button>
+              <button type="button" class="btn btn-sm btn-ghost tut-copy-btn" data-copy="${escTut(verifyTok)}">${ar ? 'نسخ' : 'Copy'}</button>
             </div>
           </div>
           <div class="tut-inline-cta">
@@ -278,14 +287,16 @@
     return modalEl;
   }
 
-  function runAction(action) {
+  async function runAction(action) {
     closeTutorial(true);
     if (action === 'open-server-settings') {
-      window.switchView?.('settings');
-      setTimeout(() => document.querySelector('.stab[data-stab="server"]')?.click(), 60);
+      if (await window.switchView?.('settings')) {
+        setTimeout(() => document.querySelector('.stab[data-stab="cloud"]')?.click(), 60);
+      }
     } else if (action === 'open-accounts-settings') {
-      window.switchView?.('settings');
-      setTimeout(() => document.querySelector('.stab[data-stab="accounts"]')?.click(), 60);
+      if (await window.switchView?.('settings')) {
+        setTimeout(() => document.querySelector('.stab[data-stab="accounts"]')?.click(), 60);
+      }
     } else if (action === 'open-usage') {
       window.switchView?.('usage');
     } else if (action === 'open-builder') {
@@ -406,8 +417,10 @@
     try { seen = localStorage.getItem(DONE_KEY) === '1'; } catch {}
     if (!seen) {
       setTimeout(() => {
-        const pinOpen = document.getElementById('pinLockScreen')?.style.display === 'flex';
-        if (!pinOpen && !modalEl?.classList.contains('open')) {
+        const pinEl = document.getElementById('pinLockScreen');
+        const pinOpen = !!(pinEl && getComputedStyle(pinEl).display !== 'none');
+        const alreadyLive = window.state?.settings?.mode === 'live' && (window.state?.accounts || []).some(a => a.connectedVia === 'oauth');
+        if (!pinOpen && !alreadyLive && !modalEl?.classList.contains('open')) {
           openTutorial(0);
         }
       }, 650);

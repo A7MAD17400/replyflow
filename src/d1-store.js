@@ -216,6 +216,12 @@ export async function ensureRelationalSchema(env, budget = null) {
       priority INTEGER NOT NULL DEFAULT 0
     )`,
     `CREATE INDEX IF NOT EXISTS idx_logs_ts ON activity_logs(timestamp DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_logs_status_acc_user ON activity_logs(status, account_id, username)`,
+    `CREATE TABLE IF NOT EXISTS auth_rate_limits (
+      ip TEXT PRIMARY KEY,
+      fails INTEGER NOT NULL DEFAULT 0,
+      expires_at INTEGER NOT NULL DEFAULT 0
+    )`,
     `CREATE TABLE IF NOT EXISTS pending_followups (
       cache_key TEXT PRIMARY KEY,
       account_id TEXT NOT NULL,
@@ -252,6 +258,7 @@ export async function ensureRelationalSchema(env, budget = null) {
   try {
     await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_queue_priority ON delivery_queue(status, priority, next_run_at)`).run();
     await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_queue_user_post ON delivery_queue(account_id, post_id, username)`).run();
+    await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_logs_status_acc_user ON activity_logs(status, account_id, username)`).run();
   } catch {}
   if (budget) budget.useQuery(0, 0, 1);
   _schemaReadyDbs.add(env.DB);
@@ -771,24 +778,31 @@ export async function claimNextDueJobs(env, { limit = 10, leaseOwner = 'cron', l
     if (budget) budget.useQuery(candidates.length, 0, 1);
   }
 
-  return ownedCandidates.map(row => ({
-    id: row.id,
-    commentId: row.comment_id,
-    accountId: row.account_id,
-    automationId: row.automation_id,
-    automationName: row.automation_name,
-    postId: row.post_id,
-    username: row.username,
-    commentText: row.comment_text,
-    commentCreatedAt: Number(row.comment_created_at || now),
-    publicReplyText: row.public_reply_text || null,
-    dmPayload: row.dm_payload_json ? JSON.parse(row.dm_payload_json) : null,
-    priority: Number(row.priority || 1),
-    publicReplyDone: !!row.public_reply_done,
-    dmDone: !!row.dm_done,
-    retries: Number(row.retries || 0),
-    createdAt: Number(row.created_at || now)
-  }));
+  return ownedCandidates.map(row => {
+    let parsedDm = null;
+    if (row.dm_payload_json) {
+      try { parsedDm = JSON.parse(row.dm_payload_json); }
+      catch { parsedDm = null; }
+    }
+    return {
+      id: row.id,
+      commentId: row.comment_id,
+      accountId: row.account_id,
+      automationId: row.automation_id,
+      automationName: row.automation_name,
+      postId: row.post_id,
+      username: row.username,
+      commentText: row.comment_text,
+      commentCreatedAt: Number(row.comment_created_at || now),
+      publicReplyText: row.public_reply_text || null,
+      dmPayload: parsedDm,
+      priority: Number(row.priority || 1),
+      publicReplyDone: !!row.public_reply_done,
+      dmDone: !!row.dm_done,
+      retries: Number(row.retries || 0),
+      createdAt: Number(row.created_at || now)
+    };
+  });
 }
 
 export async function completeDeliveryJobWithLog(env, id, { publicReplyDone = true, dmDone = true, status = 'done', lastError = '' } = {}, log = null, budget = null) {
@@ -1343,6 +1357,7 @@ export async function runPeriodicRetention(env, budget = null, opts = {}) {
     env.DB.prepare(`DELETE FROM api_call_events WHERE ts < ?`).bind(apiCut),
     env.DB.prepare(`DELETE FROM delivery_queue WHERE status IN ('done', 'expired', 'failed') AND updated_at < ?`).bind(qCut),
     env.DB.prepare(`DELETE FROM pending_followups WHERE created_at < ?`).bind(fuCut),
+    env.DB.prepare(`DELETE FROM auth_rate_limits WHERE expires_at < ?`).bind(now),
     env.DB.prepare("INSERT OR REPLACE INTO rf_store (k, v, updated_at) VALUES ('last_retention_at', ?, ?)").bind(String(now), new Date(now).toISOString())
   ]);
   if (budget) budget.useQuery(0, 5, 5);
@@ -1407,4 +1422,176 @@ export async function runPeriodicRetention(env, budget = null, opts = {}) {
   } catch {}
 
   return { ran: true, cacheEvicted, legacyPurged };
+}
+
+/**
+ * D1-backed Login Brute-Force Rate Limiting (Eliminates mandatory KV dependency & KV write exhaustion!)
+ */
+export async function checkAuthRateLimit(env, ip) {
+  const key = String(ip || 'unknown').slice(0, 64);
+  const now = Date.now();
+  if (env?.DB) {
+    await ensureRelationalSchema(env);
+    const row = await env.DB.prepare(`SELECT fails, expires_at FROM auth_rate_limits WHERE ip = ?`).bind(key).first();
+    if (!row || Number(row.expires_at || 0) <= now) return { fails: 0, blocked: false };
+    return { fails: Number(row.fails || 0), blocked: Number(row.fails || 0) >= 5, retryAfterSec: Math.ceil((Number(row.expires_at) - now) / 1000) };
+  }
+  if (env?.STATE_KV) {
+    const fails = Number((await env.STATE_KV.get(`rl_pin::${key}`)) || 0);
+    return { fails, blocked: fails >= 5, retryAfterSec: 900 };
+  }
+  return { fails: 0, blocked: false };
+}
+
+export async function recordAuthFailure(env, ip, windowMs = 900000) {
+  const key = String(ip || 'unknown').slice(0, 64);
+  const now = Date.now();
+  const nextExp = now + windowMs;
+  if (env?.DB) {
+    await ensureRelationalSchema(env);
+    await env.DB.prepare(
+      `INSERT INTO auth_rate_limits (ip, fails, expires_at) VALUES (?, 1, ?)
+       ON CONFLICT(ip) DO UPDATE SET
+         fails = CASE WHEN auth_rate_limits.expires_at > ? THEN auth_rate_limits.fails + 1 ELSE 1 END,
+         expires_at = ?`
+    ).bind(key, nextExp, now, nextExp).run();
+    const row = await env.DB.prepare(`SELECT fails FROM auth_rate_limits WHERE ip = ?`).bind(key).first();
+    return Number(row?.fails || 1);
+  }
+  if (env?.STATE_KV) {
+    const prev = Number((await env.STATE_KV.get(`rl_pin::${key}`)) || 0);
+    await env.STATE_KV.put(`rl_pin::${key}`, String(prev + 1), { expirationTtl: Math.ceil(windowMs / 1000) });
+    return prev + 1;
+  }
+  return 1;
+}
+
+export async function clearAuthFailures(env, ip) {
+  const key = String(ip || 'unknown').slice(0, 64);
+  if (env?.DB) {
+    await ensureRelationalSchema(env);
+    await env.DB.prepare(`DELETE FROM auth_rate_limits WHERE ip = ?`).bind(key).run();
+    return;
+  }
+  if (env?.STATE_KV) {
+    await env.STATE_KV.delete(`rl_pin::${key}`);
+  }
+}
+
+/**
+ * Dead-Letter Queue (DLQ) Helpers — Inspect, retry, or dismiss failed/expired jobs cleanly
+ */
+export async function listFailedDeliveryJobs(env, limit = 50, budget = null) {
+  if (!env?.DB) return [];
+  await ensureRelationalSchema(env, budget);
+  const lim = Math.min(200, Math.max(1, Number(limit || 50)));
+  const res = await env.DB.prepare(
+    `SELECT id, comment_id, account_id, automation_id, automation_name, post_id, username, comment_text, status, retries, last_error, priority, created_at, updated_at
+     FROM delivery_queue
+     WHERE status IN ('failed', 'expired')
+     ORDER BY updated_at DESC
+     LIMIT ?`
+  ).bind(lim).all();
+  const rows = res?.results || [];
+  if (budget) budget.useQuery(rows.length, 0, 1);
+  return rows.map(r => ({
+    id: r.id,
+    commentId: r.comment_id,
+    accountId: r.account_id,
+    automationId: r.automation_id,
+    automationName: r.automation_name,
+    postId: r.post_id,
+    username: r.username,
+    commentText: r.comment_text,
+    status: r.status,
+    retries: Number(r.retries || 0),
+    lastError: r.last_error || '',
+    priority: Number(r.priority || 1),
+    createdAt: Number(r.created_at || 0),
+    updatedAt: Number(r.updated_at || 0)
+  }));
+}
+
+export async function retryFailedDeliveryJob(env, id, budget = null) {
+  if (!env?.DB || !id) return false;
+  await ensureRelationalSchema(env, budget);
+  const now = Date.now();
+  const res = await env.DB.prepare(
+    `UPDATE delivery_queue
+     SET status = 'pending', next_run_at = ?, retries = 0, lease_until = 0, lease_owner = '', last_error = '', updated_at = ?
+     WHERE id = ? AND status IN ('failed', 'expired')`
+  ).bind(now, now, String(id)).run();
+  if (budget) budget.useQuery(1, Number(res?.meta?.changes || 0), 1);
+  return Number(res?.meta?.changes || 0) > 0;
+}
+
+export async function clearFailedDeliveryJobs(env, budget = null) {
+  if (!env?.DB) return 0;
+  await ensureRelationalSchema(env, budget);
+  const res = await env.DB.prepare(`DELETE FROM delivery_queue WHERE status IN ('failed', 'expired')`).run();
+  const deleted = Number(res?.meta?.changes || 0);
+  if (budget) budget.useQuery(0, deleted, 1);
+  return deleted;
+}
+
+/**
+ * Analytics Rollup from D1 Activity Logs & Daily Metrics (Powers real 7d/30d charts!)
+ */
+export async function getAnalyticsSummary(env, days = 14, budget = null) {
+  if (!env?.DB) return { days: [], totals: { success: 0, error: 0, ignored: 0, queued: 0 }, byAutomation: [] };
+  await ensureRelationalSchema(env, budget);
+  const d = Math.min(90, Math.max(1, Number(days || 14)));
+  const sinceIso = new Date(Date.now() - d * 24 * 3600 * 1000).toISOString();
+  const [byDayRes, byAutoRes, dailyMetricsRes] = await env.DB.batch([
+    env.DB.prepare(
+      `SELECT substr(timestamp, 1, 10) AS day, status, COUNT(*) AS cnt
+       FROM activity_logs
+       WHERE timestamp >= ?
+       GROUP BY day, status
+       ORDER BY day ASC`
+    ).bind(sinceIso),
+    env.DB.prepare(
+      `SELECT automation_name, status, COUNT(*) AS cnt
+       FROM activity_logs
+       WHERE timestamp >= ? AND automation_name != '' AND automation_name != 'لم يطابق أي أوتوميشن'
+       GROUP BY automation_name, status
+       ORDER BY cnt DESC
+       LIMIT 100`
+    ).bind(sinceIso),
+    env.DB.prepare(
+      `SELECT date, webhook_requests, meta_calls, meta_private_replies, meta_comment_replies, meta_errors, meta_rate_limits
+       FROM cf_daily_metrics
+       WHERE date >= ?
+       ORDER BY date ASC`
+    ).bind(sinceIso.slice(0, 10))
+  ]);
+  if (budget) budget.useQuery(10, 0, 3);
+
+  const dayMap = new Map();
+  const totals = { success: 0, error: 0, ignored: 0, queued: 0 };
+  for (const r of byDayRes?.results || []) {
+    const day = r.day || '';
+    if (!dayMap.has(day)) dayMap.set(day, { date: day, success: 0, error: 0, ignored: 0, queued: 0 });
+    const bucket = dayMap.get(day);
+    const st = String(r.status || 'success');
+    const c = Number(r.cnt || 0);
+    if (st in bucket) bucket[st] += c;
+    if (st in totals) totals[st] += c;
+  }
+  const autoMap = new Map();
+  for (const r of byAutoRes?.results || []) {
+    const name = r.automation_name;
+    if (!autoMap.has(name)) autoMap.set(name, { name, success: 0, error: 0, total: 0 });
+    const a = autoMap.get(name);
+    const c = Number(r.cnt || 0);
+    if (r.status === 'success') a.success += c;
+    else if (r.status === 'error') a.error += c;
+    a.total += c;
+  }
+  return {
+    days: Array.from(dayMap.values()),
+    totals,
+    byAutomation: Array.from(autoMap.values()).sort((a, b) => b.total - a.total).slice(0, 20),
+    dailyMetrics: dailyMetricsRes?.results || []
+  };
 }

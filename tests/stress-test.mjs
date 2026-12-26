@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/worker.js';
 import { runPeriodicRetention } from '../src/d1-store.js';
+import { parseMetaUsageHeaders } from '../src/meta-rate-limiter.js';
 
 // =========================================================================
 // 1. REAL SQLITE-BACKED CLOUDFLARE D1 ADAPTER (With Query & Row Telemetry)
@@ -288,7 +289,8 @@ async function seedEnv() {
   const coreRow = await dbMock.prepare("SELECT v FROM rf_store WHERE k = 'main'").first();
   const main = JSON.parse(coreRow.v);
   main.settings.mode = 'live';
-  main.settings.appSecret = ''; // empty for unsigned mock webhook test (signature check tested separately)
+  main.settings.appSecret = ''; // empty for unsigned mock webhook test (signature check tested separately in Scenario 26)
+  main.settings.requireWebhookSignature = false;
   main.settings.minDelaySec = 0; // disable real wall-clock sleep in stress tests
   main.settings.maxDelaySec = 0;
   main.settings.maxDmsPerHour = 700;
@@ -1746,4 +1748,410 @@ await runTest('25. 15-Minute Smart Single-Probe Unlock (1 P3 Probe -> Unlocks Qu
   return { singleProbeVerified: true, headerRefreshedTo35: true, remainingUnlockedNextTick: true };
 });
 
-console.log('\n🎉 ALL 25 ISOLATED STRESS, MULTI-APP, STORY REPLY, ECO MODE, DM-FIRST, PRIORITY, POSTBACK, BUTTON GUARD, TEMPLATE, NESTED-REPLY, FOLLOW-CAP, BACKUP, TOKEN-190, BYPASS, NEVER-100%, POST-60M-UNLOCK & 15M-SMART-PROBE TESTS PASSED!');
+// SCENARIO 26: Fail-Closed Webhook Signature + Valid/Tampered HMAC-SHA256
+await runTest('26. Webhook Signature Hardening (Fail-Closed Missing Secret + Valid/Invalid HMAC)', async (mock) => {
+  const { env, dbMock } = await seedEnv();
+  const row = await dbMock.prepare("SELECT v FROM rf_store WHERE k = 'main'").first();
+  const main = JSON.parse(row.v);
+  main.settings.requireWebhookSignature = true;
+  main.settings.appSecret = '';
+  await dbMock.prepare("INSERT OR REPLACE INTO rf_store (k, v, updated_at) VALUES ('main', ?, ?)").bind(JSON.stringify(main), new Date().toISOString()).run();
+
+  // 1) Missing secret in live mode with requireWebhookSignature=true -> MUST FAIL CLOSED (403)
+  const rFailClosed = await runRequest(env, makeCommentWebhook('111', 'reel_1', 'sig_fc_1', 'attacker'));
+  assert.equal(rFailClosed.status, 403, 'Live webhook with missing appSecret MUST fail closed with 403!');
+
+  // 2) Set secret -> tampered signature MUST fail 403
+  main.settings.appSecret = 'super_secret_meta_key_2026';
+  await dbMock.prepare("INSERT OR REPLACE INTO rf_store (k, v, updated_at) VALUES ('main', ?, ?)").bind(JSON.stringify(main), new Date().toISOString()).run();
+  const bodyStr = JSON.stringify({ object: 'instagram', entry: [{ id: '111', changes: [{ field: 'comments', value: { id: 'sig_ok_1', text: 'لينك', from: { username: 'legit_user' }, media: { id: 'reel_1' } } }] }] });
+  const rBadSig = await runRequest(env, new Request('https://replyflow.test/webhook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=deadbeef' },
+    body: bodyStr
+  }));
+  assert.equal(rBadSig.status, 403, 'Tampered HMAC signature MUST be rejected with 403!');
+
+  // 3) Compute real HMAC-SHA256 -> MUST pass 200 and deliver!
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(main.settings.appSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(bodyStr));
+  const validSig = 'sha256=' + Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  const rGoodSig = await runRequest(env, new Request('https://replyflow.test/webhook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-hub-signature-256': validSig },
+    body: bodyStr
+  }));
+  assert.equal(rGoodSig.status, 200, 'Valid HMAC-SHA256 MUST pass 200!');
+  assert.ok(mock.state.privateRepliesByComment.has('sig_ok_1'), 'Signed webhook MUST deliver private reply!');
+  return { failClosedVerified: true, badSigBlocked: true, validHmacDelivered: true };
+});
+
+// SCENARIO 27: Admin PIN Preservation, Secret Redaction, D1-Only Login Lockout & Logout Revocation
+await runTest('27. Admin Auth & Secret Hardening (PIN Preserve + Reset Redact + D1 Lockout + Logout Revoke)', async () => {
+  const { env, dbMock } = await seedEnv();
+  // Remove STATE_KV to prove D1-only login never crashes!
+  const d1OnlyEnv = { DB: dbMock, META_APP_SECRET: 'TOP_SECRET_ENV_META_KEY', SESSION_SECRET: 'SESSION_HMAC_KEY_99' };
+
+  // Set PIN + secondary app secret + AI key
+  const row = await dbMock.prepare("SELECT v FROM rf_store WHERE k = 'main'").first();
+  const main = JSON.parse(row.v);
+  main.settings.adminPin = '482910';
+  main.settings.aiApiKey = 'sk-secret-ai-key-123';
+  main.settings.metaApps = [{ key: 'gaming', label: 'Gaming', appId: '999', appSecret: 'SECONDARY_SECRET_999', verifyToken: 'vt_g' }];
+  await dbMock.prepare("INSERT OR REPLACE INTO rf_store (k, v, updated_at) VALUES ('main', ?, ?)").bind(JSON.stringify(main), new Date().toISOString()).run();
+
+  // Unauthenticated /api/state MUST be blocked (401)
+  const rUnauth = await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/state'));
+  assert.equal(rUnauth.status, 401);
+
+  // Wrong PIN 5 times -> 6th returns 429 (D1-only, no STATE_KV!)
+  for (let i = 0; i < 5; i++) {
+    const rBad = await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/auth/login', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4' },
+      body: JSON.stringify({ pin: '000000' })
+    }));
+    assert.equal(rBad.status, 401);
+  }
+  const rLocked = await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/auth/login', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4' },
+    body: JSON.stringify({ pin: '482910' })
+  }));
+  assert.equal(rLocked.status, 429, '6th login attempt from locked IP MUST return 429!');
+
+  // Legitimate login from fresh IP -> gets cookie
+  const rOk = await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/auth/login', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '5.6.7.8' },
+    body: JSON.stringify({ pin: '482910' })
+  }));
+  assert.equal(rOk.status, 200);
+  const setCookie = rOk.headers.get('set-cookie') || '';
+  const authCookie = setCookie.split(';')[0];
+  assert.ok(authCookie.startsWith('rf_auth='), 'Login MUST set rf_auth cookie!');
+
+  // PUT /api/settings with empty adminPin: "" MUST NOT wipe existing PIN & MUST redact all secrets!
+  const rPut = await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/settings', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', cookie: authCookie },
+    body: JSON.stringify({ adminPin: '', maxDmsPerHour: 650 })
+  }));
+  assert.equal(rPut.status, 200);
+  const putTxt = await rPut.text();
+  assert.ok(!putTxt.includes('SECONDARY_SECRET_999'), 'PUT /api/settings MUST NOT leak secondary metaApps secret!');
+  assert.ok(!putTxt.includes('sk-secret-ai-key-123'), 'PUT /api/settings MUST NOT leak aiApiKey!');
+  assert.ok(!putTxt.includes('482910'), 'PUT /api/settings MUST NOT leak adminPin!');
+  const rStillLocked = await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/state'));
+  assert.equal(rStillLocked.status, 401, 'Sending adminPin: "" MUST NEVER unlock admin panel!');
+
+  // Logout MUST revoke old cookie via sessionVersion bump!
+  await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/auth/logout', { method: 'POST', headers: { cookie: authCookie } }));
+  const rRevoked = await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/state', { headers: { cookie: authCookie } }));
+  assert.equal(rRevoked.status, 401, 'Stolen cookie MUST be invalid immediately after logout!');
+
+  // Re-login and test POST /api/reset NEVER leaks env.META_APP_SECRET!
+  const rOk2 = await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/auth/login', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '5.6.7.8' },
+    body: JSON.stringify({ pin: '482910' })
+  }));
+  const authCookie2 = (rOk2.headers.get('set-cookie') || '').split(';')[0];
+  const rReset = await runRequest(d1OnlyEnv, new Request('https://replyflow.test/api/reset', {
+    method: 'POST', headers: { cookie: authCookie2 }
+  }));
+  assert.equal(rReset.status, 200);
+  const resetTxt = await rReset.text();
+  assert.ok(!resetTxt.includes('TOP_SECRET_ENV_META_KEY'), 'POST /api/reset MUST NEVER leak env.META_APP_SECRET!');
+  return { pinPreserved: true, d1LockoutVerified: true, logoutRevoked: true, resetRedacted: true };
+});
+
+// SCENARIO 28: XSS / Open Redirect / OAuth CSRF / CSV Formula Injection Guards
+await runTest('28. Security Guards (LinkHub XSS + Redirect + OAuth CSRF + CSV Formula)', async () => {
+  const { env, dbMock } = await seedEnv();
+
+  // 1) Link Hub rejects javascript: URL
+  const rBadHub = await runRequest(env, new Request('https://replyflow.test/api/link-hub', {
+    method: 'PUT', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ slug: 'xss', title: 'Test', links: [{ label: 'Click', url: 'javascript:alert(1)' }] })
+  }));
+  assert.equal(rBadHub.status, 400, 'Link Hub MUST reject javascript: URLs!');
+
+  // 2) Valid Link Hub renders with CSP header
+  const rGoodHub = await runRequest(env, new Request('https://replyflow.test/api/link-hub', {
+    method: 'PUT', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ slug: 'safe', title: 'My Links', links: [{ label: 'Site', url: 'https://example.com/ok' }] })
+  }));
+  assert.equal(rGoodHub.status, 200);
+  const rHubPage = await runRequest(env, new Request('https://replyflow.test/hub/safe'));
+  assert.equal(rHubPage.status, 200);
+  assert.ok((rHubPage.headers.get('content-security-policy') || '').includes("default-src 'none'"), '/hub/:slug MUST emit strict CSP!');
+
+  // 3) Short Link rejects javascript: stored via tampered state
+  const row = await dbMock.prepare("SELECT v FROM rf_store WHERE k = 'main'").first();
+  const main = JSON.parse(row.v);
+  main.shortLinks = { bad1: { url: 'javascript:alert(1)', clicks: 0 } };
+  await dbMock.prepare("INSERT OR REPLACE INTO rf_store (k, v, updated_at) VALUES ('main', ?, ?)").bind(JSON.stringify(main), new Date().toISOString()).run();
+  const rBadRedir = await runRequest(env, new Request('https://replyflow.test/r/bad1'));
+  assert.equal(rBadRedir.status, 404, '/r/:code MUST block non-http(s) redirects!');
+
+  // 4) OAuth callback without matching CSRF nonce cookie -> redirected to error
+  const rCsrf = await runRequest(env, new Request('https://replyflow.test/auth/meta/callback?code=evil_code&state=instagram|primary|fake_nonce'));
+  assert.equal(rCsrf.status, 302);
+  assert.ok((rCsrf.headers.get('location') || '').includes('CSRF'), 'OAuth callback without matching nonce cookie MUST fail CSRF check!');
+
+  // 5) CSV export neutralizes spreadsheet formula injection
+  await dbMock.prepare(
+    `INSERT INTO contacts_tbl (id, username, name, platform, account_id, tags_json, whatsapp, email, notes, interactions, is_follower, starred, last_comment, last_seen, created_at)
+     VALUES ('c_evil', 'evil_user', 'Evil', 'instagram', 'acc_a', '[]', '+201000', '', '=CMD|calc', 1, 0, 0, '=HYPERLINK("http://evil")', '2026-12-26T00:00:00Z', '2026-12-26T00:00:00Z')`
+  ).run();
+  const rCsv = await runRequest(env, new Request('https://replyflow.test/api/contacts/export.csv'));
+  const csvTxt = await rCsv.text();
+  assert.ok(csvTxt.includes(`"'=CMD|calc"`), 'CSV export MUST prefix formula cells starting with =');
+  assert.ok(csvTxt.includes(`"'@evil_user"`), 'CSV export MUST prefix @ cells');
+  return { xssBlocked: true, redirectGuarded: true, oauthCsrfBlocked: true, csvNeutralized: true };
+});
+
+// SCENARIO 29: Smart Arabic Normalization, matchMode Enforcement & Synthetic Attachment Isolation
+await runTest('29. Smart Arabic Matcher (Tatweel + Digits + Elongation + matchMode + No Synthetic Match)', async (mock) => {
+  const { env, dbMock } = await seedEnv();
+  const row = await dbMock.prepare("SELECT v FROM rf_store WHERE k = 'main'").first();
+  const main = JSON.parse(row.v);
+  // Configure auto_a with matchMode='exact', keyword='لينك', empty keyword '', and a keyword '1'
+  main.automations[0].triggerType = 'keywords';
+  main.automations[0].matchMode = 'exact';
+  main.automations[0].keywords = ['لينك', '', '1'];
+  main.automations[0].flow.nodes[0].data.triggerType = 'keywords';
+  main.automations[0].flow.nodes[0].data.matchMode = 'exact';
+  main.automations[0].flow.nodes[0].data.keywords = ['لينك', '', '1'];
+  // Add a DM keyword automation for 'صوره' to verify synthetic '📷 صورة' does NOT trigger it!
+  main.automations.push({
+    id: 'auto_dm_kw', accountId: 'acc_a', name: 'DM Photo Keyword', active: true,
+    channel: 'dm_keyword', triggerType: 'keywords', matchMode: 'contains', keywords: ['صوره'],
+    dmFlow: { enabled: true, message: 'وصلتك الصورة', buttons: [] },
+    flow: {
+      nodes: [
+        { id: 't_dm', type: 'trigger', data: { channel: 'dm_keyword', accountId: 'acc_a', triggerType: 'keywords', matchMode: 'contains', keywords: ['صوره'] } },
+        { id: 'd_dm', type: 'dm_message', data: { message: 'وصلتك الصورة', buttons: [] } }
+      ],
+      edges: [{ id: 'e_dm', from: 't_dm', fromPort: 'out', to: 'd_dm' }]
+    }
+  });
+  await dbMock.prepare("INSERT OR REPLACE INTO rf_store (k, v, updated_at) VALUES ('main', ?, ?)").bind(JSON.stringify(main), new Date().toISOString()).run();
+
+  // 1) Tatweel + punctuation: "ليـنـك!" MUST match exact 'لينك'
+  await runRequest(env, makeCommentWebhook('111', 'reel_1', 'ar_tatweel', 'u1', 'ليـنـك!'));
+  // 2) Elongation: "لييييينك" MUST match exact 'لينك'
+  await runRequest(env, makeCommentWebhook('111', 'reel_1', 'ar_elong', 'u2', 'لييييينك'));
+  // 3) Arabic-Indic digit '١' MUST match exact '1'
+  await runRequest(env, makeCommentWebhook('111', 'reel_1', 'ar_digit', 'u3', '١'));
+  // 4) Non-exact sentence "عايز لينك الفيلم" MUST NOT match matchMode='exact' (and empty keyword '' MUST NOT match!)
+  await runRequest(env, makeCommentWebhook('111', 'reel_1', 'ar_noexact', 'u4', 'عايز لينك الفيلم'));
+  await runRequest(env, makeCommentWebhook('111', 'reel_1', 'ar_random', 'u5', 'مرحبا'));
+
+  assert.ok(mock.state.privateRepliesByComment.has('ar_tatweel'), 'Tatweel + punctuation MUST match!');
+  assert.ok(mock.state.privateRepliesByComment.has('ar_elong'), 'Elongation folding MUST match!');
+  assert.ok(mock.state.privateRepliesByComment.has('ar_digit'), 'Arabic-Indic digit MUST match!');
+  assert.ok(!mock.state.privateRepliesByComment.has('ar_noexact'), 'matchMode=exact MUST reject partial sentence!');
+  assert.ok(!mock.state.privateRepliesByComment.has('ar_random'), 'Empty keyword "" MUST NOT match random comment!');
+
+  // 5) Image-only DM (no text) MUST NOT trigger keyword 'صوره' via synthetic '📷 صورة' label!
+  const imgDmReq = new Request('https://replyflow.test/webhook', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      object: 'instagram',
+      entry: [{ id: '111', messaging: [{ sender: { id: 'sender_img_only' }, message: { mid: 'mid_img_1', attachments: [{ type: 'image', payload: { url: 'https://example.com/x.jpg' } }] } }] }]
+    })
+  });
+  const callsBefore = mock.state.calls.length;
+  await runRequest(env, imgDmReq);
+  assert.equal(mock.state.calls.length, callsBefore, 'Image attachment with no text MUST NOT trigger keyword "صوره"!');
+  return { tatweelMatched: true, elongationMatched: true, arabicDigitMatched: true, exactEnforced: true, syntheticAttachmentIgnored: true };
+});
+
+// SCENARIO 30: Diagnostics, Analytics Rollup, DLQ Retry & Single-Automation Export/Import
+await runTest('30. Diagnostics + Analytics + DLQ Retry + Single-Automation Export/Import APIs', async () => {
+  const { env, dbMock } = await seedEnv();
+  // Seed a failed DLQ job & some logs
+  const now = Date.now();
+  await dbMock.prepare(
+    `INSERT INTO delivery_queue (id, comment_id, account_id, automation_id, automation_name, post_id, username, comment_text, comment_created_at, public_reply_text, dm_payload_json, status, priority, public_reply_done, dm_done, retries, next_run_at, lease_until, lease_owner, last_error, created_at, updated_at)
+     VALUES ('q_dlq_1', 'cmt_dlq_1', 'acc_a', 'auto_a', 'Movies Reel Auto', 'reel_1', 'fan_x', 'لينك', ?, 'رد', NULL, 'failed', 2, 0, 0, 5, ?, 0, '', 'Meta #500', ?, ?)`
+  ).bind(now, now, now, now).run();
+  await dbMock.prepare(
+    `INSERT INTO activity_logs (id, timestamp, source, account_id, username, post_id, comment_text, automation_name, public_reply_sent, status, meta_code, priority)
+     VALUES ('lg_an_1', ?, 'meta_webhook', 'acc_a', 'fan_x', 'reel_1', 'لينك', 'Movies Reel Auto', 'رد', 'success', '', 2)`
+  ).bind(new Date().toISOString()).run();
+
+  // 1) /health is minimal (no internal counts exposed publicly)
+  const hRes = await runRequest(env, new Request('https://replyflow.test/health'));
+  const hData = await hRes.json();
+  assert.equal(hData.ok, true);
+  assert.equal(hData.counts, undefined, 'Public /health MUST NOT leak internal counts!');
+
+  // 2) /api/diagnostics returns full authenticated telemetry + dlqCount=1
+  const dRes = await runRequest(env, new Request('https://replyflow.test/api/diagnostics'));
+  const dData = await dRes.json();
+  assert.equal(dData.counts.dlqCount, 1);
+
+  // 3) /api/analytics returns real D1 totals
+  const aRes = await runRequest(env, new Request('https://replyflow.test/api/analytics?days=7'));
+  const aData = await aRes.json();
+  assert.equal(aData.totals.success, 1);
+
+  // 4) DLQ list -> retry -> moves back to pending
+  const dlqList = await (await runRequest(env, new Request('https://replyflow.test/api/queue/failed'))).json();
+  assert.equal(dlqList.items.length, 1);
+  const retryRes = await runRequest(env, new Request('https://replyflow.test/api/queue/q_dlq_1/retry', { method: 'POST' }));
+  assert.equal(retryRes.status, 200);
+  const qRow = await dbMock.prepare("SELECT status, retries FROM delivery_queue WHERE id = 'q_dlq_1'").first();
+  assert.equal(qRow.status, 'pending');
+  assert.equal(qRow.retries, 0);
+
+  // 5) Export single automation -> Import as clean paused copy
+  const expRes = await runRequest(env, new Request('https://replyflow.test/api/automations/auto_a/export'));
+  assert.equal(expRes.status, 200);
+  const tpl = await expRes.json();
+  assert.equal(tpl.schemaVersion, 1);
+  const impRes = await runRequest(env, new Request('https://replyflow.test/api/automations/import', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(tpl)
+  }));
+  assert.equal(impRes.status, 201);
+  const imp = await impRes.json();
+  assert.equal(imp.active, false, 'Imported template MUST start paused until user attaches a Reel!');
+  return { minimalHealth: true, dlqRetried: true, analyticsVerified: true, templateRoundtrip: true };
+});
+
+// SCENARIO 31: BUC Multi-Bucket Worst-Pct Parsing + Poison-Pill Queue JSON Resilience
+await runTest('31. Rate-Limiter BUC Multi-Bucket Fix + Poison-Pill Queue JSON Resilience', async () => {
+  // 1) BUC header where Bucket A is 98% (regain 0) and Bucket B is 10% (regain 1) -> MUST report maxPct=98 AND regain=1!
+  const headers = new Headers({
+    'x-business-use-case-usage': JSON.stringify({
+      '111': [
+        { type: 'instagram', call_count: 98, total_cputime: 40, total_time: 50, estimated_time_to_regain_access: 0 },
+        { type: 'pages', call_count: 10, total_cputime: 5, total_time: 8, estimated_time_to_regain_access: 1 }
+      ]
+    })
+  });
+  const parsed = parseMetaUsageHeaders(headers);
+  assert.equal(parsed.maxPct, 98, 'Low-pct bucket with regain=1 MUST NOT overwrite 98% bucket!');
+  assert.equal(parsed.bucUsage.maxPct, 98);
+  assert.equal(parsed.estimatedRegainMin, 1, 'Regain time MUST still capture max regain across buckets!');
+
+  // 2) Poison-pill malformed dm_payload_json in delivery_queue MUST NOT crash Cron!
+  const { env, dbMock } = await seedEnv();
+  const now = Date.now() - 5000;
+  await dbMock.prepare(
+    `INSERT INTO delivery_queue (id, comment_id, account_id, automation_id, automation_name, post_id, username, comment_text, comment_created_at, public_reply_text, dm_payload_json, status, priority, public_reply_done, dm_done, retries, next_run_at, lease_until, lease_owner, last_error, created_at, updated_at)
+     VALUES ('q_poison', 'cmt_poison', 'acc_a', 'auto_a', 'Movies', 'reel_1', 'u_poison', 'hi', ?, 'رد عام', '{BROKEN_JSON', 'pending', 2, 0, 0, 0, ?, 0, '', '', ?, ?)`
+  ).bind(now, now, now, now).run();
+  await runCron(env); // MUST NOT THROW!
+  return { bucMaxPctPreserved: parsed.maxPct, bucRegainPreserved: parsed.estimatedRegainMin, poisonPillSurvived: true };
+});
+
+// SCENARIO 32: uiLang Persistence + startsAt Schedule Window + Malformed JSON 400 Boundary
+await runTest('32. Settings uiLang Persistence + startsAt Campaign Schedule + Malformed JSON 400', async (mock) => {
+  const { env, dbMock } = await seedEnv();
+
+  // 1) PUT /api/settings persists uiLang ('en' and 'ar')
+  const rLang = await runRequest(env, new Request('https://replyflow.test/api/settings', {
+    method: 'PUT', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uiLang: 'en' })
+  }));
+  assert.equal(rLang.status, 200);
+  const langData = await rLang.json();
+  assert.equal(langData.uiLang, 'en', 'uiLang MUST persist via PUT /api/settings!');
+
+  // 2) Malformed JSON on API route returns clean 400 (never uncaught 500!)
+  const rBadJson = await runRequest(env, new Request('https://replyflow.test/api/posts', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: '{broken_json'
+  }));
+  assert.equal(rBadJson.status, 400, 'Malformed JSON MUST return 400 Bad Request!');
+
+  // 3) Future startsAt blocks premature campaign trigger; past startsAt allows it!
+  const row = await dbMock.prepare("SELECT v FROM rf_store WHERE k = 'main'").first();
+  const main = JSON.parse(row.v);
+  main.automations[0].startsAt = new Date(Date.now() + 3600000).toISOString();
+  main.automations[0].flow.nodes[0].data.startsAt = main.automations[0].startsAt;
+  await dbMock.prepare("INSERT OR REPLACE INTO rf_store (k, v, updated_at) VALUES ('main', ?, ?)").bind(JSON.stringify(main), new Date().toISOString()).run();
+
+  await runRequest(env, makeCommentWebhook('111', 'reel_1', 'sched_future_1', 'early_bird', 'لينك'));
+  assert.ok(!mock.state.privateRepliesByComment.has('sched_future_1'), 'Future startsAt MUST block premature comment trigger!');
+
+  main.automations[0].startsAt = new Date(Date.now() - 60000).toISOString();
+  main.automations[0].flow.nodes[0].data.startsAt = main.automations[0].startsAt;
+  await dbMock.prepare("INSERT OR REPLACE INTO rf_store (k, v, updated_at) VALUES ('main', ?, ?)").bind(JSON.stringify(main), new Date().toISOString()).run();
+
+  await runRequest(env, makeCommentWebhook('111', 'reel_1', 'sched_active_1', 'on_time', 'لينك'));
+  assert.ok(mock.state.privateRepliesByComment.has('sched_active_1'), 'Active startsAt MUST allow comment trigger!');
+  return { uiLangPersisted: true, malformedJson400: true, startsAtEnforced: true };
+});
+
+// SCENARIO 33: CSPRNG Session Secret + 429 Retry-After + OAuth Nonce Clearing + Security Headers
+await runTest('33. CSPRNG Session Secret + 429 Retry-After + OAuth Nonce Clearing + Security Headers', async () => {
+  const { env, dbMock } = await seedEnv();
+  // Set PIN without env.SESSION_SECRET / env.META_APP_SECRET -> MUST auto-generate CSPRNG sessionSecret in D1!
+  const row = await dbMock.prepare("SELECT v FROM rf_store WHERE k = 'main'").first();
+  const main = JSON.parse(row.v);
+  main.settings.adminPin = '739152';
+  await dbMock.prepare("INSERT OR REPLACE INTO rf_store (k, v, updated_at) VALUES ('main', ?, ?)").bind(JSON.stringify(main), new Date().toISOString()).run();
+
+  const rLogin = await runRequest(env, new Request('https://replyflow.test/api/auth/login', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '9.9.9.9' },
+    body: JSON.stringify({ pin: '739152' })
+  }));
+  assert.equal(rLogin.status, 200);
+  const authCookie = (rLogin.headers.get('set-cookie') || '').split(';')[0];
+  const rowAfter = await dbMock.prepare("SELECT v FROM rf_store WHERE k = 'main'").first();
+  const mainAfter = JSON.parse(rowAfter.v);
+  assert.ok(mainAfter.settings.sessionSecret && mainAfter.settings.sessionSecret.length === 64, 'CSPRNG 64-hex sessionSecret MUST be auto-persisted!');
+  // Verify sanitized state AND /api/backup NEVER leak sessionSecret
+  const stRes = await runRequest(env, new Request('https://replyflow.test/api/state', { headers: { cookie: authCookie } }));
+  const stTxt = await stRes.text();
+  assert.ok(!stTxt.includes(mainAfter.settings.sessionSecret), 'sessionSecret MUST NEVER leak in /api/state!');
+  const bakRes = await runRequest(env, new Request('https://replyflow.test/api/backup', { headers: { cookie: authCookie } }));
+  const bakTxt = await bakRes.text();
+  assert.ok(!bakTxt.includes(mainAfter.settings.sessionSecret), 'sessionSecret MUST NEVER leak in /api/backup!');
+
+  // Fresh install first-time PIN setup via PUT /api/settings MUST persist sessionSecret BEFORE returning cookie!
+  const freshEnv = await seedEnv();
+  const rSetPin = await runRequest(freshEnv.env, new Request('https://replyflow.test/api/settings', {
+    method: 'PUT', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ adminPin: '654321' })
+  }));
+  assert.equal(rSetPin.status, 200);
+  const setPinCookie = (rSetPin.headers.get('set-cookie') || '').split(';')[0];
+  assert.ok(setPinCookie.startsWith('rf_auth='), 'Setting PIN MUST issue rf_auth cookie!');
+  const rNextState = await runRequest(freshEnv.env, new Request('https://replyflow.test/api/state', {
+    headers: { cookie: setPinCookie }
+  }));
+  assert.equal(rNextState.status, 200, 'Immediate next /api/state with cookie from first-time PUT /api/settings MUST succeed (no 401 lockout)!');
+
+  // Lockout returns Retry-After header
+  for (let i = 0; i < 5; i++) {
+    await runRequest(env, new Request('https://replyflow.test/api/auth/login', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '8.8.8.8' },
+      body: JSON.stringify({ pin: 'wrong' })
+    }));
+  }
+  const r429 = await runRequest(env, new Request('https://replyflow.test/api/auth/login', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '8.8.8.8' },
+    body: JSON.stringify({ pin: '739152' })
+  }));
+  assert.equal(r429.status, 429);
+  assert.ok(Number(r429.headers.get('retry-after')) > 0, '429 lockout MUST include Retry-After header!');
+
+  // OAuth callback clears rf_oauth_nonce cookie even on error exit (missing code)
+  const rCb = await runRequest(env, new Request('https://replyflow.test/auth/meta/callback?state=instagram|primary|abc123', {
+    headers: { cookie: `${authCookie}; rf_oauth_nonce=abc123` }
+  }));
+  assert.equal(rCb.status, 302);
+  assert.ok((rCb.headers.get('set-cookie') || '').includes('rf_oauth_nonce=;'), 'OAuth callback MUST clear rf_oauth_nonce cookie on exit!');
+
+  // Security headers on /privacy & /data-deletion
+  const rPriv = await runRequest(env, new Request('https://replyflow.test/privacy'));
+  assert.equal(rPriv.headers.get('x-frame-options'), 'DENY');
+  assert.equal(rPriv.headers.get('x-content-type-options'), 'nosniff');
+  return { csprngSecretPersisted: true, retryAfterHeader: true, oauthNonceCleared: true, securityHeadersOk: true };
+});
+
+console.log('\n🎉 ALL 33 ISOLATED STRESS, SECURITY, AUTH, ARABIC-MATCHER, DLQ, ANALYTICS & RESILIENCE TESTS PASSED!');
